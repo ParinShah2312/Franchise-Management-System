@@ -226,7 +226,7 @@ Relay is a complete franchise operations ecosystem. It models the full hierarchy
 | PDF export | @react-pdf/renderer 4 |
 | Backend framework | Flask 3.0 (Python) |
 | ORM | SQLAlchemy 2.x (mapped_column / Mapped style) |
-| Database | SQLite (local dev) / PostgreSQL + `psycopg2-binary` (production) |
+| Database | SQLite (local dev) / PostgreSQL + `psycopg` (production) |
 | WSGI Server | Gunicorn (production) |
 | CI/CD | GitHub Actions (`pytest`, `vitest`, `vite build`) |
 | Auth | Custom JWT (HS256, HMAC-SHA256) |
@@ -299,7 +299,7 @@ Relay/
 │   ├── .env.example              # Backend environment template
 │   ├── seed.py                   # Comprehensive demo data seeder (~38KB, Postgres sequence sync)
 │   ├── run.py                    # App entry point (auto-seeds DB on first run)
-│   └── requirements.txt          # Python dependencies (includes gunicorn & psycopg2-binary)
+│   └── requirements.txt          # Python dependencies (includes gunicorn & psycopg[binary])
 ├── frontend/
 │   ├── src/
 │   │   ├── App.jsx               # Route definitions and role-based route protection

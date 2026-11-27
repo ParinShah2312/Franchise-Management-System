@@ -43,7 +43,9 @@ def create_app(
         or _default_db_uri
     )
     if db_uri.startswith("postgres://"):
-        db_uri = db_uri.replace("postgres://", "postgresql://", 1)
+        db_uri = db_uri.replace("postgres://", "postgresql+psycopg://", 1)
+    elif db_uri.startswith("postgresql://"):
+        db_uri = db_uri.replace("postgresql://", "postgresql+psycopg://", 1)
 
     default_config: dict[str, Any] = {
         "SECRET_KEY": flask_secret,
