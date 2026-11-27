@@ -79,10 +79,10 @@ def _sync_postgres_sequences() -> None:
 # ===================================================================== #
 #  MAIN SEED FUNCTION                                                    #
 # ===================================================================== #
-def seed_database() -> None:
+def seed_database(existing_app=None) -> None:
     """Reset and populate the database with a multi-franchisor demo dataset."""
 
-    app = create_app(register_blueprints_flag=False)
+    app = existing_app or create_app(register_blueprints_flag=False)
 
     with app.app_context():
         print("[reset] Resetting database (drop & create)...")

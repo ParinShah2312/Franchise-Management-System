@@ -51,6 +51,10 @@ def create_app(
         "SECRET_KEY": flask_secret,
         "SQLALCHEMY_DATABASE_URI": db_uri,
         "SQLALCHEMY_TRACK_MODIFICATIONS": False,
+        "SQLALCHEMY_ENGINE_OPTIONS": {
+            "pool_pre_ping": True,
+            "pool_recycle": 300,
+        },
         "MAX_CONTENT_LENGTH": 5 * 1024 * 1024,  # 5 MB upload limit
     }
 
