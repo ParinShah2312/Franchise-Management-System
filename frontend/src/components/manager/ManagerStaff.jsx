@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { isValidPhone, sanitizePhone, formatRole } from '../../utils';
+import { isValidEmail, isValidPassword, isValidPhone, sanitizePhone, formatRole } from '../../utils';
 import ConfirmDialog from '../ui/ConfirmDialog';
 import Modal from '../ui/Modal';
 
@@ -19,6 +19,12 @@ export default function ManagerStaff({ staff, addStaff, setToast, onForceReset }
 
     const validateStaffForm = () => {
         const errors = {};
+        if (!isValidEmail(staffForm.email)) {
+            errors.email = 'Please enter a valid email address.';
+        }
+        if (!isValidPassword(staffForm.password)) {
+            errors.password = 'Password must be 8+ chars with uppercase, lowercase, and a number.';
+        }
         if (!isValidPhone(staffForm.phone)) {
             errors.phone = 'Phone number must be exactly 10 digits.';
         }

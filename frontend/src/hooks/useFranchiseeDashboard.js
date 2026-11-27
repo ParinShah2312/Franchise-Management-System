@@ -19,7 +19,7 @@ export function useFranchiseeDashboard(branchId) {
     branchSummaryLoading,
     branchSummaryError,
     fetchBranchSummary,
-  } = useRoyalty();
+  } = useRoyalty({ fetchConfigOnMount: false });
 
   const {
     report, reportLoading, reportError,
@@ -43,12 +43,18 @@ export function useFranchiseeDashboard(branchId) {
     refreshRequests();
     refreshStaff();
     refreshExpenses();
-  }, [refreshMetrics, refreshSales, refreshRequests, refreshStaff, refreshExpenses]);
+    if (branchId) {
+      fetchBranchSummary(branchId);
+    }
+  }, [branchId, fetchBranchSummary, refreshMetrics, refreshSales, refreshRequests, refreshStaff, refreshExpenses]);
 
   const logSaleAndRefresh = useCallback(async (data) => {
     await logSale(data);
     refreshMetrics();
-  }, [logSale, refreshMetrics]);
+    if (branchId) {
+      fetchBranchSummary(branchId);
+    }
+  }, [branchId, fetchBranchSummary, logSale, refreshMetrics]);
 
   const updateRequestStatusAndRefresh = useCallback(async (requestId, action) => {
     await updateRequestStatus(requestId, action);

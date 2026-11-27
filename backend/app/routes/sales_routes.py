@@ -18,6 +18,7 @@ from ..models import (
     SaleStatus,
 )
 from ..services.inventory_service import deduct_ingredients_for_sale, get_transaction_type_id, InsufficientStockError
+from ..utils.db_helpers import serialize_dt
 from ..utils.security import token_required
 from ..utils.branch_helpers import resolve_branch_id_from_request
 
@@ -27,11 +28,18 @@ def _parse_datetime(value: object) -> datetime:
     if value is None:
         return datetime.now(timezone.utc)
     try:
-        return datetime.fromisoformat(str(value))
+        dt = datetime.fromisoformat(str(value))
     except (TypeError, ValueError):
         raise ValueError("sale_date must be ISO formatted.")
+    if dt.tzinfo is not None:
+        dt = dt.astimezone(timezone.utc)
+    return dt
 
 def _parse_quantity(value: object) -> int:
+    if isinstance(value, bool):
+        raise ValueError("quantity must be an integer.")
+    if isinstance(value, float) and not value.is_integer():
+        raise ValueError("quantity must be an integer.")
     try:
         quantity = int(value)
     except (TypeError, ValueError):
@@ -45,7 +53,7 @@ def _serialize_sale(sale: Sale) -> dict[str, object]:
         "sale_id": sale.sale_id,
         "branch_id": sale.branch_id,
         "total_amount": float(sale.total_amount),
-        "sale_datetime": sale.sale_datetime.isoformat() if sale.sale_datetime else None,
+        "sale_datetime": serialize_dt(sale.sale_datetime),
         "status_id": sale.status_id,
         "payment_mode": sale.payment_mode,
         "items": [
@@ -94,10 +102,13 @@ def create_sale() -> tuple[dict[str, object], int]:
 
     branch = db.session.get(
         Branch, branch_id_result,
-        options=[joinedload(Branch.franchise)]
+        options=[joinedload(Branch.franchise), joinedload(Branch.status)]
     )
     if not branch:
         return jsonify({"error": "Branch not found."}), HTTPStatus.NOT_FOUND
+
+    if branch.status and branch.status.status_name != "ACTIVE":
+        return jsonify({"error": "Inactive branches cannot record sales."}), HTTPStatus.FORBIDDEN
 
     try:
         sale_datetime = _parse_datetime(payload.get("sale_date"))
@@ -121,31 +132,28 @@ def create_sale() -> tuple[dict[str, object], int]:
     if payment_mode not in VALID_PAYMENT_MODES:
         return jsonify({"error": "Invalid payment_mode."}), HTTPStatus.BAD_REQUEST
 
-    sale = Sale(
-        branch_id=branch.branch_id,
-        sale_datetime=sale_datetime,
-        total_amount=Decimal("0"),
-        status_id=status_id,
-        payment_mode=payment_mode,
-        sold_by_user_id=current_user.user_id if current_user else None,
-    )
-    db.session.add(sale)
-    db.session.flush()
-
+    validated_items: list[tuple[Product, int, Decimal, Decimal]] = []
     running_total = Decimal("0")
-    sale_item_records: list[tuple[SaleItem, Product, int]] = []
 
     for entry in items_payload:
-        product_id = entry.get("product_id")
+        if not isinstance(entry, dict):
+            return jsonify({"error": "Each sale item must be an object."}), HTTPStatus.BAD_REQUEST
+
+        product_id_raw = entry.get("product_id")
         quantity_raw = entry.get("quantity")
 
-        if product_id is None:
+        if product_id_raw is None:
             return jsonify(
                 {"error": "Each item requires a product_id."}
             ), HTTPStatus.BAD_REQUEST
 
+        try:
+            product_id = int(product_id_raw)
+        except (TypeError, ValueError):
+            return jsonify({"error": "product_id must be numeric."}), HTTPStatus.BAD_REQUEST
+
         product = db.session.get(Product, product_id)
-        if not product or product.franchise_id != branch.franchise_id:
+        if not product or product.franchise_id != branch.franchise_id or not product.is_active:
             return jsonify(
                 {"error": f"Product {product_id} is not available for this branch."}
             ), HTTPStatus.BAD_REQUEST
@@ -158,7 +166,21 @@ def create_sale() -> tuple[dict[str, object], int]:
         unit_price = product.base_price
         line_total = unit_price * quantity
         running_total += line_total
+        validated_items.append((product, quantity, unit_price, line_total))
 
+    sale = Sale(
+        branch_id=branch.branch_id,
+        sale_datetime=sale_datetime,
+        total_amount=running_total,
+        status_id=status_id,
+        payment_mode=payment_mode,
+        sold_by_user_id=current_user.user_id if current_user else None,
+    )
+    db.session.add(sale)
+    db.session.flush()
+
+    sale_item_records: list[tuple[SaleItem, Product, int]] = []
+    for product, quantity, unit_price, line_total in validated_items:
         sale_item = SaleItem(
             sale_id=sale.sale_id,
             product_id=product.product_id,

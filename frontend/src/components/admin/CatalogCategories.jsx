@@ -1,4 +1,3 @@
-import React from 'react';
 import Table from '../ui/Table';
 
 export default function CatalogCategories({ categories, loading, onAddCategory }) {

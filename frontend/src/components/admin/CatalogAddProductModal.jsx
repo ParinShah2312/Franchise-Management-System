@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Modal from '../ui/Modal';
 
 export default function CatalogAddProductModal({ isOpen, onClose, onSubmit, categories, submitting }) {
@@ -7,6 +7,16 @@ export default function CatalogAddProductModal({ isOpen, onClose, onSubmit, cate
   const [basePrice, setBasePrice] = useState('');
   const [description, setDescription] = useState('');
   const [error, setError] = useState('');
+
+  useEffect(() => {
+    if (isOpen) {
+      setName('');
+      setCategoryId('');
+      setBasePrice('');
+      setDescription('');
+      setError('');
+    }
+  }, [isOpen]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -74,7 +84,7 @@ export default function CatalogAddProductModal({ isOpen, onClose, onSubmit, cate
           <label className="block text-sm font-medium text-gray-700">Base Price (₹) *</label>
           <input
             type="number"
-            min="0"
+            min="0.01"
             step="0.01"
             required
             className="input-field mt-1"

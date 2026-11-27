@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { formatDateTime, formatINRDecimal, getNowString } from '../../utils';
+import { formatDate, formatINRDecimal, getTodayString } from '../../utils';
 import ConfirmDialog from '../ui/ConfirmDialog';
 import Modal from '../ui/Modal';
 
@@ -9,7 +9,7 @@ const EXPENSE_CATEGORIES = [
 ];
 
 const createInitialForm = () => ({
-    expense_date: getNowString(),
+    expense_date: getTodayString(),
     category: EXPENSE_CATEGORIES[0],
     description: '',
     amount: '',
@@ -37,7 +37,7 @@ export default function ManagerExpenses({ expenses, logExpense, deleteExpense, o
         setSubmitting(true);
         try {
             await logExpense({
-                expense_date: new Date(form.expense_date).toISOString(),
+                expense_date: form.expense_date,
                 category: form.category,
                 description: form.description || undefined,
                 amount,
@@ -110,7 +110,7 @@ export default function ManagerExpenses({ expenses, logExpense, deleteExpense, o
                                 expenses.map((expense) => (
                                     <tr key={expense.expense_id} className="hover:bg-gray-50/50 transition-colors">
                                         <td className="px-6 py-4 text-sm text-gray-700">
-                                            {formatDateTime(expense.expense_date) || '—'}
+                                            {formatDate(expense.expense_date) || '—'}
                                         </td>
                                         <td className="px-6 py-4 text-sm text-gray-700">
                                             <span className="inline-flex items-center rounded-full bg-gray-100 px-2.5 py-0.5 text-xs font-medium text-gray-700">
@@ -145,7 +145,7 @@ export default function ManagerExpenses({ expenses, logExpense, deleteExpense, o
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                 <div>
                                     <label className="block text-sm font-medium text-gray-700 mb-1" htmlFor="expense_date">Date*</label>
-                                    <input id="expense_date" type="datetime-local" required
+                                    <input id="expense_date" type="date" required
                                         value={form.expense_date}
                                         onChange={(e) => setForm((p) => ({ ...p, expense_date: e.target.value }))}
                                         className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500" />

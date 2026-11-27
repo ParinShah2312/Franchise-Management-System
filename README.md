@@ -1,6 +1,6 @@
 # 🚀 Relay — Franchise Management System
 
-**A production-ready franchise management platform built with React 18 + Vite + Tailwind CSS on the frontend and Flask + SQLAlchemy + SQLite on the backend. Supports four distinct user roles with end-to-end RBAC enforcement, royalty configuration, financial reporting with PDF export, expense tracking, product catalog management, inventory tracking with recipe-based stock deductions, branch lifecycle management, and database-backed file storage — all in a zero-database-server setup.**
+**A production-ready franchise management platform built with React 18 + Vite + Tailwind CSS on the frontend and Flask + SQLAlchemy + SQLite (local) / PostgreSQL (production) on the backend. Supports four distinct user roles with end-to-end RBAC enforcement, royalty configuration, financial reporting with PDF export, expense tracking, product catalog management, inventory tracking with recipe-based stock deductions, branch lifecycle management, and database-backed file storage — zero-config locally and cloud-ready for Vercel + Render + Neon.**
 
 ---
 
@@ -43,18 +43,17 @@ Relay is a complete franchise operations ecosystem. It models the full hierarchy
 
 ### 📋 Franchise Application Workflow
 
-- Public 11-field registration form: personal details, franchise brand, preferred branch location, property size, investment capacity, prior business experience, supporting document upload
+- Public franchise application form: personal details, franchise brand, preferred branch location, investment capacity, prior business experience, application reason, and supporting document upload
 - Separate Franchisor registration form for brand owners
-- Applications land in `PENDING` state; routed to `PendingDashboard` until reviewed
+- Applications land in `PENDING` state; submitting shows a confirmation banner and redirects to the home page (`/`), while logging in as a pending applicant routes to `PendingDashboard` until reviewed
 - Franchisor reviews via modal with full applicant detail and document viewer
 - One-click **Approve** — creates branch, assigns branch owner role automatically
-- **Reject with reason** — structured rejection modal (minimum 10-character reason enforced client and server side)
-- Application status badges: `PENDING` (yellow), `APPROVED` (green), `REJECTED` (red)
-- Pending applications count shown as badge on the Applications tab
+- **Reject with reason** — structured rejection modal (minimum 10-character reason enforced in the UI modal)
+- Pending applications table shows all awaiting applications with a live pending count badge on the Applications tab (approved/rejected applications leave the pending list automatically)
 
 ### 🏢 Branch Network Management (Franchisor)
 
-- Network tab shows all branches across all franchises in a sortable table
+- Network tab shows all branches across all franchises in a structured table
 - Per-branch columns: Branch Name, Franchise, Location, Owner, Manager, Status badge
 - **Branch status toggle:** Franchisor can activate or deactivate any branch with a confirmation dialog
   - Status badge turns green (ACTIVE) or gray (INACTIVE)
@@ -65,10 +64,10 @@ Relay is a complete franchise operations ecosystem. It models the full hierarchy
 
 ### 📦 Product Catalog (Franchisor)
 
-- **Stock Items:** Define raw ingredients/materials with name, unit, description, and reorder threshold
+- **Stock Items:** Define raw ingredients/materials with name, unit (`kg`, `liter`, `pcs`, `box`), and description
 - **Product Categories:** Organise menu items into named groups; duplicate name guard enforced
 - **Products:** Create sellable items with name, category, description, and price; edit and toggle active/inactive status
-- **Recipes:** Link products to stock items with quantity-per-unit (e.g. "Cappuccino uses 18g Coffee Beans")
+- **Recipes:** Link products to stock items with quantity-per-unit (e.g. "Cappuccino uses 0.018 kg Coffee Beans")
   - Add/remove ingredients inline
   - Recipe view shows all current ingredients per product
 - **Stock Item Usage:** View which products use a given stock item via "View Products" button
@@ -90,8 +89,8 @@ Relay is a complete franchise operations ecosystem. It models the full hierarchy
 
 ### 💰 Sales Tracking
 
-- Staff and Managers record individual sales with: product(s), quantity, unit price, payment mode (Cash/Card/UPI), and timestamp
-- **Multi-product sales:** Add multiple products per sale using "+ Add Product" button; total is sum of all line items
+- Staff and Managers record individual sales with: product(s), quantity, payment mode (Cash/Card/UPI/Other), and timestamp (priced automatically from the catalog product `base_price`)
+- **Multi-product sales:** Add multiple products per sale using "+ Add Product" button; total is sum of all line items, and combined ingredient quantities across all items are validated before deducting stock
 - Sales history table shows all past transactions per branch with correct date/time and payment mode
 - Manager sees own branch sales; Franchisor sees aggregated data in reports
 - Timestamps shown with IST timezone formatting (Asia/Kolkata)
@@ -111,16 +110,16 @@ Relay is a complete franchise operations ecosystem. It models the full hierarchy
 - Full staff table with Name, Email, Status badge, and Actions column
 - **Branch Manager section** and **Support Staff table** displayed separately
 - **Appoint Manager:** If no manager exists, Branch Owner can create one via modal (name, email, phone, temporary password)
-- **Add Staff (Manager):** Manager can add new staff members with name, email, phone, and temporary password
-- **Deactivate staff:** Branch owner can deactivate any Manager or Staff member
+- **Add Staff:** Branch Owner and Manager can add new staff members with name, email, phone, and temporary password
+- **Deactivate staff:** Branch owner can deactivate any Support Staff member
   - Confirmation dialog before action
   - Deactivated row: Name and Email cells dim to `opacity-50`; Status badge turns gray "Inactive"
   - Deactivated users cannot log in (enforced at token layer — returns `403`)
-- **Reactivate staff:** Reactivate button shown clearly at full opacity (not dimmed) for inactive rows
+- **Reactivate staff:** Reactivate button shown clearly at full opacity (not dimmed) for inactive Support Staff rows
   - Confirmation dialog before action
   - Row returns to normal appearance; Status badge turns green "Active"
 - Branch owners cannot deactivate themselves or other branch owners (enforced backend + hidden in UI)
-- **Force Reset Password:** Branch Owner or Manager can trigger a forced password reset for any staff member; user is prompted to change password on next login
+- **Force Reset Password:** Branch Owner or Manager can trigger a forced password reset for staff (and Branch Owner can reset Manager password); user is prompted to change password on next login
 
 ### 💎 Royalty Configuration (Franchisor)
 
@@ -130,18 +129,18 @@ Relay is a complete franchise operations ecosystem. It models the full hierarchy
   - Total sales per branch
   - Franchisor earned amount and Branch Owner earned amount per branch
   - Cut % per branch
-- Branch owners see their own royalty earnings on the Overview tab ("Royalty Earned MTD") and in the Reports tab
+- Branch owners see their monthly royalty earnings on the Overview tab ("Royalty Earned (MTD)")
 
 ### 📊 Financial Reports & PDF Export
 
 **Franchisor Reports**
-- Select any month and year to generate a network-wide report
+- Select any month and year to generate a network-wide report (or filter to a specific branch)
 - Summary cards: Total Sales, Total Expenses, Profit/Loss
 - **Interactive bar chart** (Recharts) shows sales by branch with tooltips
 - **Branch Breakdown table** with expandable product sales detail per branch
 - Royalty columns (Franchisor Earned, Branch Owner Earned) appear when royalty is configured
 - **Expense Breakdown section** with per-branch expenses grouped by category
-- **Download PDF** — professional formatted PDF report via `@react-pdf/renderer` with header, stats, charts, tables, and page numbers; all amounts in ₹ (INR) format
+- **Download PDF** — professional formatted PDF report via `@react-pdf/renderer` with header, stats, charts, tables, and page numbers (PDF-safe `Rs.` currency formatting; dashboard UI uses `₹` INR)
 
 **Branch Owner Reports**
 - Same report scoped to own branch
@@ -152,13 +151,13 @@ Relay is a complete franchise operations ecosystem. It models the full hierarchy
 
 - Key metrics cards: Total Revenue, Active Branches, Pending Applications
 - Pending applications banner with "Review now →" link (dismissible)
-- Menu file management (upload PDF/image per franchise; view uploaded menu in new tab)
+- Brand name editing and menu file management (upload PDF/image per franchise; view uploaded menu in new tab)
 - Quick-access Refresh Data button
 - **FAQ Accordion** — 6 curated Q&A items for franchisor operations
 
 ### 📱 Franchisee Overview Dashboard
 
-- Branch-level metrics: Revenue (MTD), Inventory Value, Pending Requests, Pending Quantity, Royalty Earned (MTD)
+- Branch-level metrics: Revenue (MTD) card showing cumulative branch sales, Inventory Value, Pending Requests, Pending Quantity, Royalty Earned (MTD)
 - Recent sales table with date, amount, payment mode
 - Quick Refresh Data button
 - **FAQ Accordion** — 6 curated Q&A items for branch owner operations
@@ -186,7 +185,7 @@ Relay is a complete franchise operations ecosystem. It models the full hierarchy
 
 - **Home page:** Hero section, stats counters, feature highlights, role cards, CTA banner
 - **Features page:** Grid of 6 feature cards describing platform capabilities
-- **Contact page:** Contact form labeled as demo-only (no backend endpoint); shows success toast on submit
+- **Contact page:** Contact form labeled as demo-only (no backend endpoint); shows inline confirmation message on submit
 - **Signup Selection page:** Two cards — "Register as Franchisor" and "Apply for a Branch"
 - **Login page:** Email/password form with Forgot Password modal
 - Back arrow navigation ("← Back") on all authentication/registration forms
@@ -227,7 +226,9 @@ Relay is a complete franchise operations ecosystem. It models the full hierarchy
 | PDF export | @react-pdf/renderer 4 |
 | Backend framework | Flask 3.0 (Python) |
 | ORM | SQLAlchemy 2.x (mapped_column / Mapped style) |
-| Database | SQLite (auto-configured, zero setup) |
+| Database | SQLite (local dev) / PostgreSQL + `psycopg2-binary` (production) |
+| WSGI Server | Gunicorn (production) |
+| CI/CD | GitHub Actions (`pytest`, `vitest`, `vite build`) |
 | Auth | Custom JWT (HS256, HMAC-SHA256) |
 | Password hashing | bcrypt |
 | Migrations | Flask-Migrate 4 (Alembic) |
@@ -293,10 +294,12 @@ Relay/
 │   │   ├── test_expenses.py      # CRUD, amount validation, category validation, branch scoping
 │   │   ├── test_applications.py  # Full approve workflow, reject, duplicate guard, auth guard
 │   │   ├── test_catalog.py       # Category CRUD, product CRUD, ingredient add/remove, duplicates, RBAC
-│   │   └── test_rbac.py          # Cross-role access denial, deactivation enforcement, token checks
-│   ├── seed.py                   # Comprehensive demo data seeder (~38KB)
+│   │   ├── test_rbac.py          # Cross-role access denial, deactivation enforcement, token checks
+│   │   └── test_security_and_hosting.py # Health check, file/reject IDOR guards, multi-item stock validation
+│   ├── .env.example              # Backend environment template
+│   ├── seed.py                   # Comprehensive demo data seeder (~38KB, Postgres sequence sync)
 │   ├── run.py                    # App entry point (auto-seeds DB on first run)
-│   └── requirements.txt          # Python dependencies
+│   └── requirements.txt          # Python dependencies (includes gunicorn & psycopg2-binary)
 ├── frontend/
 │   ├── src/
 │   │   ├── App.jsx               # Route definitions and role-based route protection
@@ -315,20 +318,21 @@ Relay/
 │   │   │   ├── useFranchiseMetrics.js    # Branch-level metrics
 │   │   │   ├── useFranchiseStaff.js      # Branch owner staff + deactivate/activate
 │   │   │   ├── useInventory.js           # Inventory levels and deliveries
+│   │   │   ├── usePersistedTab.js        # Persists active dashboard tab in sessionStorage
 │   │   │   ├── useReport.js              # Report generation
 │   │   │   ├── useRequests.js            # Purchase request management
 │   │   │   ├── useRoyalty.js             # Royalty config and summaries
 │   │   │   ├── useSales.js               # Sales fetch and logging
 │   │   │   └── useStaff.js               # Manager staff view + manage
 │   │   ├── components/
-│   │   │   ├── admin/            # AdminOverview, AdminNetwork, AdminApplications, AdminCatalog (5 subtabs), AdminRoyalty, AdminReports, ApplicationModal, RejectionModal, Catalog modals (Add/Edit)
+│   │   │   ├── admin/            # AdminOverview, AdminNetwork, AdminApplications, AdminCatalog (4 sections), AdminRoyalty, AdminReports, ApplicationModal, RejectionModal, Catalog modals (Add/Edit)
 │   │   │   ├── franchisee/       # FranchiseeOverview, FranchiseeStaff, FranchiseeRequests, FranchiseeReports, FranchiseeExpenses
 │   │   │   ├── manager/          # ManagerOverview, ManagerStaff, ManagerInventory, ManagerSales, ManagerRequests, ManagerExpenses
 │   │   │   ├── staff/            # StaffInventory, StaffSales
 │   │   │   ├── shared/           # FaqAccordion, ReportCard, ReportPDF, ReportPDFChart, ReportBranchTable
 │   │   │   ├── register/         # AccountInfoSection, BusinessInfoSection, ContactInfoSection, FranchiseDetailsSection, OrgInfoSection, PersonalInfoSection
 │   │   │   ├── layout/           # Navbar, Footer
-│   │   │   ├── ui/               # Table, Tabs, StatCard, Modal, ConfirmDialog, AlertBanner, Toast, LowStockBanner, SkeletonCard, SkeletonTable, DashboardSkeleton, ErrorState
+│   │   │   ├── ui/               # Table, Tabs, StatCard, Modal, ConfirmDialog, AlertBanner, LowStockBanner, SkeletonCard, SkeletonTable, DashboardSkeleton, ErrorState
 │   │   │   ├── ProtectedRoute.jsx
 │   │   │   ├── ErrorBoundary.jsx
 │   │   │   └── Toast.jsx
@@ -341,10 +345,15 @@ Relay/
 │   │       ├── constants.js      # STORAGE_KEYS and app constants
 │   │       ├── indianLocations.js # Indian state/city location data
 │   │       └── index.js          # Re-exports
+│   ├── .env.example              # Frontend environment template (VITE_API_URL)
+│   ├── vercel.json               # SPA fallback rewrite for Vercel static hosting
 │   ├── vite.config.js            # Vite dev server config (port 3000, API proxy to 5000)
 │   ├── tailwind.config.js        # Tailwind theme customisation
 │   ├── postcss.config.js         # PostCSS plugins
 │   └── package.json              # NPM dependencies and scripts
+├── .github/
+│   └── workflows/
+│       └── ci.yml                # GitHub Actions CI (backend pytest + frontend build & vitest)
 ├── .gitignore                    # Comprehensive gitignore (Python, Node, IDE, DB, cache)
 ├── START_HERE.md                 # Complete startup and demo guide ⭐
 ├── TESTING_GUIDE.md              # Exhaustive manual feature testing checklist ⭐
@@ -353,17 +362,18 @@ Relay/
 
 ---
 
-## 🗺️ API Reference (All 15 Route Files)
+## 🗺️ API Reference (All 15 Route Files + Health Check)
 
 | Prefix | File | Key Endpoints |
 |---|---|---|
+| `/api/health` | `__init__.py` | `GET /api/health` (unauthenticated health check) |
 | `/api/auth` | `auth_routes.py` | `POST /login`, `GET /profile`, `POST /reset-password` |
 | `/api/auth` | `registration_routes.py` | `POST /register-franchisor`, `POST /register-franchisee`, `POST /register-manager`, `POST /register-staff` |
 | `/api/branch` | `branch_routes.py` | `GET /staff` |
-| `/api/franchises` | `franchise_routes.py` | `GET /brands`, `GET /network`, `GET /active-branches`, `POST /{id}/menu`, `PUT /branches/{id}/status` |
+| `/api/franchises` | `franchise_routes.py` | `GET /brands`, `GET /network`, `GET /active-branches`, `PATCH /{id}`, `POST /{id}/menu`, `PUT /branches/{id}/status` |
 | `/api/franchises` | `application_routes.py` | `GET /applications`, `PUT /applications/{id}/approve`, `PUT /applications/{id}/reject` |
-| `/api/catalog` | `catalog_routes.py` | CRUD for stock items, categories, products; `GET/POST/DELETE /{id}/ingredients` |
-| `/api/inventory` | `inventory_routes.py` | `GET /branch-stock`, `POST /record-delivery`, `GET /low-stock`, `POST /add-item` |
+| `/api/catalog` | `catalog_routes.py` | `GET/POST /categories`, `GET/POST /products`, `PUT /products/{id}`, `GET /branch-products`, `GET/POST/DELETE /products/{id}/ingredients`, `GET /stock-items/{id}/products` |
+| `/api/inventory` | `inventory_routes.py` | `GET /`, `POST /`, `POST /stock-in`, `GET /stock-items`, `GET /stock-items/all`, `POST /stock-items`, `GET /units` |
 | `/api/requests` | `request_routes.py` | `GET /`, `POST /`, `PUT /{id}/approve`, `PUT /{id}/reject` |
 | `/api/sales` | `sales_routes.py` | `GET /`, `POST /`, `GET /products` |
 | `/api/reports` | `report_routes.py` | `GET /summary` |
@@ -371,7 +381,7 @@ Relay/
 | `/api/dashboard` | `dashboard_routes.py` | `GET /franchisor/metrics`, `GET /branch/metrics` |
 | `/api/users` | `user_routes.py` | `PUT /{id}/deactivate`, `PUT /{id}/activate`, `PUT /{id}/force-reset` |
 | `/api/expenses` | `expense_routes.py` | `GET /`, `POST /`, `DELETE /{id}` |
-| `/api/files` | `file_routes.py` | `GET /{blob_id}` |
+| `/api/files` | `file_routes.py` | `GET /{blob_id}` (owner/franchise-scoped file serving) |
 
 ---
 
@@ -412,7 +422,7 @@ Relay/
 
 ## 🧪 Test Suite
 
-### Backend Tests (58 tests)
+### Backend Tests (62 tests)
 
 ```bash
 cd backend
@@ -432,8 +442,9 @@ python -m pytest tests/ -v
 | `test_applications.py` | Full approve workflow (branch + role creation), reject, duplicate-approve guard, auth guard |
 | `test_catalog.py` | Category CRUD, product CRUD, ingredient add/remove, duplicate name guard, RBAC |
 | `test_rbac.py` | Cross-role access denial, deactivation enforcement, expired/malformed tokens |
+| `test_security_and_hosting.py` | Health check, file/reject IDOR guards, multi-item shared-ingredient stock checks |
 
-**Result: 58 tests, 0 failures.**
+**Result: 62 tests, 0 failures.**
 
 ### Frontend Tests (42 tests)
 
@@ -456,10 +467,28 @@ npm test
 
 ---
 
+## ☁️ Free Production Deployment (Vercel + Render + Neon)
+
+Relay can be hosted **100% free with persistent data** (no 30-day DB expiry):
+
+1. **PostgreSQL Database (Neon):** Create a free project on [neon.tech](https://neon.tech) and copy the `postgresql://...` connection URI (free tier scales to zero when idle and wakes automatically without expiring).
+2. **Backend API (Render Web Service):**
+   - **Root Directory:** `backend`
+   - **Build Command:** `pip install -r requirements.txt`
+   - **Start Command:** `gunicorn --workers 1 --preload run:app`
+   - **Health Check Path:** `/api/health`
+   - **Environment Variables:** `DATABASE_URI`, `SECRET_KEY`, `FLASK_ENV=production`, `CORS_ORIGINS=https://<your-app>.vercel.app,http://localhost:3000`
+3. **Frontend (Vercel):**
+   - **Root Directory:** `frontend` (includes [vercel.json](frontend/vercel.json) SPA rewrite)
+   - **Build Command:** `npm run build` | **Output Directory:** `dist`
+   - **Environment Variable:** `VITE_API_URL=https://<your-render-service>.onrender.com/api`
+
+---
+
 ## 🤝 Support
 
 Having issues? See the **[START_HERE.md](START_HERE.md)** troubleshooting section or the **[TESTING_GUIDE.md](TESTING_GUIDE.md)** for comprehensive feature verification.
 
 ---
 
-**Built with React 18 + Flask 3 + SQLite | 100 Tests Passing | April 2026**
+**Built with React 18 + Flask 3 + SQLite/PostgreSQL | 104 Tests Passing**

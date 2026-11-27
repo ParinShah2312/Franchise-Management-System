@@ -68,7 +68,7 @@ export default function AdminDashboard() {
     fetchDashboard,
     toggleBranchStatus,
     updateFranchise,
-    config, configLoading, configured, saveConfig, saving, saveError,
+    config, configLoading, configured, refreshConfig, saveConfig, saving, saveError,
     summary, summaryLoading, summaryError, fetchSummary,
     report, reportLoading, reportError,
     selectedMonth, selectedYear, setSelectedMonth, setSelectedYear,
@@ -131,7 +131,7 @@ export default function AdminDashboard() {
     );
     }
     if (activeTab === 'royalty') {
-      if (loading) return <DashboardSkeleton statCount={2} showTable={true} />;
+      if (configLoading) return <DashboardSkeleton statCount={2} showTable={true} />;
       return (
         <AdminRoyalty
           config={config}
@@ -148,7 +148,6 @@ export default function AdminDashboard() {
       );
     }
     if (activeTab === 'reports') {
-      if (loading) return <DashboardSkeleton statCount={2} showTable={true} />;
       return (
       <AdminReports
         report={report}

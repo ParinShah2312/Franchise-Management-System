@@ -74,7 +74,11 @@ def create_royalty_config() -> tuple[dict[str, object], int]:
     except (InvalidOperation, TypeError, ValueError):
         return jsonify({"error": "franchisor_cut_pct must be numeric."}), HTTPStatus.BAD_REQUEST
 
-    if franchisor_cut_pct < Decimal("0") or franchisor_cut_pct > Decimal("100"):
+    if (
+        not franchisor_cut_pct.is_finite()
+        or franchisor_cut_pct < Decimal("0")
+        or franchisor_cut_pct > Decimal("100")
+    ):
         return (
             jsonify({"error": "franchisor_cut_pct must be between 0 and 100."}),
             HTTPStatus.BAD_REQUEST,
@@ -126,6 +130,8 @@ def royalty_summary() -> tuple[dict[str, object], int]:
 
     if not (1 <= month <= 12):
         return jsonify({"error": "month must be between 1 and 12."}), HTTPStatus.BAD_REQUEST
+    if not (1900 <= year <= 2100):
+        return jsonify({"error": "year must be between 1900 and 2100."}), HTTPStatus.BAD_REQUEST
 
     branches = get_royalty_summary(franchise.franchise_id, month, year)
 
@@ -156,10 +162,16 @@ def royalty_branch_summary() -> tuple[dict[str, object], int]:
             return jsonify({"error": "branch_id is required."}), HTTPStatus.BAD_REQUEST
         effective_branch_id = branch_id_param
 
-    # Verify the branch exists
+    # Verify the branch exists and belongs to the caller
     branch = db.session.get(Branch, effective_branch_id)
     if not branch:
         return jsonify({"error": "Branch not found."}), HTTPStatus.NOT_FOUND
+
+    current_user = getattr(g, "current_user", None)
+    if role.scope_type != "BRANCH" and (
+        not current_user or branch.branch_owner_user_id != current_user.user_id
+    ):
+        return jsonify({"error": "Unauthorized branch access."}), HTTPStatus.FORBIDDEN
 
     today = date.today()
     try:
@@ -170,6 +182,10 @@ def royalty_branch_summary() -> tuple[dict[str, object], int]:
 
     if not (1 <= month <= 12):
         return jsonify({"error": "month must be between 1 and 12."}), HTTPStatus.BAD_REQUEST
+    if not (1900 <= year <= 2100):
+        return jsonify({"error": "year must be between 1900 and 2100."}), HTTPStatus.BAD_REQUEST
+    if not (1900 <= year <= 2100):
+        return jsonify({"error": "year must be between 1900 and 2100."}), HTTPStatus.BAD_REQUEST
 
     summary = get_branch_royalty_summary(effective_branch_id, month, year)
 

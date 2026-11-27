@@ -152,8 +152,11 @@ def deduct_ingredients_for_sale(
     Raises:
         InsufficientStockError: If any required ingredient is below needed qty
     """
-    # Build the full deduction plan first — check all before touching anything
+    # Build the full deduction plan first and aggregate required stock per item
+    # so multiple products sharing an ingredient cannot oversell stock.
     deductions: list[dict] = []
+    required_by_item: dict[int, Decimal] = {}
+    stock_names: dict[int, str] = {}
 
     for sale_item, product, quantity_sold in sale_items:
         ingredients = ProductIngredient.query.filter_by(
@@ -165,33 +168,36 @@ def deduct_ingredients_for_sale(
 
         for ingredient in ingredients:
             total_required = Decimal(quantity_sold) * ingredient.quantity_required
-
-            inventory_record = BranchInventory.query.filter_by(
-                branch_id=branch_id,
-                stock_item_id=ingredient.stock_item_id,
-            ).first()
-
+            stock_item_id = ingredient.stock_item_id
             stock_name = (
                 ingredient.stock_item.name
                 if ingredient.stock_item
-                else f"Stock Item {ingredient.stock_item_id}"
+                else f"Stock Item {stock_item_id}"
+            )
+            stock_names[stock_item_id] = stock_name
+            required_by_item[stock_item_id] = (
+                required_by_item.get(stock_item_id, Decimal("0")) + total_required
             )
 
-            available = inventory_record.quantity if inventory_record else Decimal("0")
-
-            if not inventory_record or available < total_required:
-                raise InsufficientStockError(
-                    stock_item_name=stock_name,
-                    required=total_required,
-                    available=available,
-                )
-
             deductions.append({
-                "stock_item_id": ingredient.stock_item_id,
+                "stock_item_id": stock_item_id,
                 "stock_name": stock_name,
                 "total_required": total_required,
                 "sale_item_id": sale_item.sale_item_id,
             })
+
+    for stock_item_id, total_needed in required_by_item.items():
+        inventory_record = BranchInventory.query.filter_by(
+            branch_id=branch_id,
+            stock_item_id=stock_item_id,
+        ).first()
+        available = inventory_record.quantity if inventory_record else Decimal("0")
+        if not inventory_record or available < total_needed:
+            raise InsufficientStockError(
+                stock_item_name=stock_names[stock_item_id],
+                required=total_needed,
+                available=available,
+            )
 
     # All checks passed — now apply all deductions
     for deduction in deductions:

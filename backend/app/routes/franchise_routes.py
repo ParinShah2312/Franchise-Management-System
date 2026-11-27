@@ -131,14 +131,22 @@ def update_franchise(franchise_id: int) -> tuple[dict[str, object], int]:
 
     data = request.get_json(silent=True) or {}
     new_name = data.get("franchise_name")
-    
+
     if new_name is not None:
+        if not isinstance(new_name, str):
+            return jsonify({"error": "Franchise name must be a string."}), HTTPStatus.BAD_REQUEST
         new_name = new_name.strip()
         if not new_name:
             return jsonify({"error": "Franchise name cannot be empty."}), HTTPStatus.BAD_REQUEST
+        if len(new_name) > 255:
+            return jsonify({"error": "Franchise name cannot exceed 255 characters."}), HTTPStatus.BAD_REQUEST
         franchise.name = new_name
 
-    db.session.commit()
+    try:
+        db.session.commit()
+    except Exception:
+        db.session.rollback()
+        return jsonify({"error": "Unable to update franchise."}), HTTPStatus.INTERNAL_SERVER_ERROR
 
     return jsonify({"message": "Franchise updated successfully", "franchise_name": franchise.name}), HTTPStatus.OK
 

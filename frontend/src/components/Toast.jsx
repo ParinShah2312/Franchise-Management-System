@@ -29,7 +29,7 @@ export default function Toast({ message, variant = 'info', onDismiss, autoHideDu
 
   return (
     <div
-      className={`fixed bottom-6 right-6 z-[100] flex max-w-sm items-start gap-3 rounded-xl border px-4 py-3 shadow-lg transition-all ${variantClass}`}
+      className={`fixed bottom-6 right-6 z-[120] flex max-w-sm items-start gap-3 rounded-xl border px-4 py-3 shadow-lg transition-all ${variantClass}`}
     >
       <div className="flex-1 text-sm">
         <p className="font-medium leading-5">{message}</p>

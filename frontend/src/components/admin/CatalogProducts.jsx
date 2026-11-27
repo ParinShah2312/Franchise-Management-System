@@ -5,7 +5,6 @@ import { formatINR } from '../../utils/formatters';
 
 export default function CatalogProducts({
   products,
-  categories,
   loading,
   onAddProduct,
   onEditProduct,

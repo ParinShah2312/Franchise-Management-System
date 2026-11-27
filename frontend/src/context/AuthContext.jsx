@@ -2,20 +2,25 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 import PropTypes from 'prop-types';
 
 import { api, clearAuthToken, registerUnauthorizedHandler, setAuthToken } from '../api';
-import { STORAGE_KEYS, parseToken, isTokenExpired } from '../utils';
+import { STORAGE_KEYS, isTokenExpired } from '../utils';
 
 const AuthContext = createContext(null);
 
+function safeReadJson(key) {
+  const raw = localStorage.getItem(key);
+  if (!raw) return null;
+  try {
+    return JSON.parse(raw);
+  } catch {
+    localStorage.removeItem(key);
+    return null;
+  }
+}
+
 export function AuthProvider({ children }) {
-  const [user, setUser] = useState(() => {
-    const storedUser = localStorage.getItem(STORAGE_KEYS.USER);
-    return storedUser ? JSON.parse(storedUser) : null;
-  });
+  const [user, setUser] = useState(() => safeReadJson(STORAGE_KEYS.USER));
   const [token, setToken] = useState(() => localStorage.getItem(STORAGE_KEYS.TOKEN));
-  const [scope, setScope] = useState(() => {
-    const storedScope = localStorage.getItem(STORAGE_KEYS.SCOPE);
-    return storedScope ? JSON.parse(storedScope) : null;
-  });
+  const [scope, setScope] = useState(() => safeReadJson(STORAGE_KEYS.SCOPE));
   const [loading, setLoading] = useState(true);
 
   const logout = useCallback(() => {

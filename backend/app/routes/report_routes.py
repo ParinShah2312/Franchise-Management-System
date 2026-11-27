@@ -21,11 +21,15 @@ def _month_year() -> tuple[int, int]:
     year = request.args.get("year", type=int)
 
     today = date.today()
-    month = month or today.month
-    year = year or today.year
+    if month is None:
+        month = today.month
+    if year is None:
+        year = today.year
 
     if month < 1 or month > 12:
         raise ValueError("month must be between 1 and 12.")
+    if year < 1900 or year > 2100:
+        raise ValueError("year must be between 1900 and 2100.")
 
     return month, year
 

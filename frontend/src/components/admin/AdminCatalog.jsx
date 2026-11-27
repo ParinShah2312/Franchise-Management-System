@@ -1,4 +1,4 @@
-import React, { useState, useCallback, useEffect } from 'react';
+import { useState, useCallback } from 'react';
 import CatalogStockItems from './CatalogStockItems';
 import CatalogProductRecipes from './CatalogProductRecipes';
 import CatalogAddStockItemModal from './CatalogAddStockItemModal';
@@ -14,7 +14,6 @@ export default function AdminCatalog({
   stockItemsLoading,
   stockItemsError,
   units,
-  unitsLoading,
   products,
   productsLoading,
   createStockItem,
@@ -26,7 +25,6 @@ export default function AdminCatalog({
   createCategory,
   createProduct,
   updateProduct,
-  refreshProducts,
   fetchStockItemProducts,
 }) {
   const [showAddStockItemModal, setShowAddStockItemModal] = useState(false);
@@ -47,12 +45,6 @@ export default function AdminCatalog({
   const [ingredientsByItem, setIngredientsByItem] = useState({});
   const [recipesByProduct, setRecipesByProduct] = useState({});
   
-  // Invalidate caches when underlying catalog data changes to prevent stale UI
-  useEffect(() => {
-    setIngredientsByItem({});
-    setRecipesByProduct({});
-  }, [products, stockItems]);
-  
   const [toast, setToast] = useState(null);
 
   const handleCreateStockItem = async (data) => {
@@ -61,8 +53,6 @@ export default function AdminCatalog({
       await createStockItem(data);
       setShowAddStockItemModal(false);
       setToast({ message: 'Stock item created successfully.', variant: 'success' });
-    } catch (err) {
-      throw err; // Passed up to modal
     } finally {
       setAddStockItemSubmitting(false);
     }
@@ -74,8 +64,6 @@ export default function AdminCatalog({
       await createCategory(data);
       setShowAddCategoryModal(false);
       setToast({ message: 'Category created successfully.', variant: 'success' });
-    } catch (err) {
-      throw err;
     } finally {
       setAddCategorySubmitting(false);
     }
@@ -87,8 +75,6 @@ export default function AdminCatalog({
       await createProduct(data);
       setShowAddProductModal(false);
       setToast({ message: 'Product created successfully.', variant: 'success' });
-    } catch (err) {
-      throw err;
     } finally {
       setAddProductSubmitting(false);
     }
@@ -99,9 +85,8 @@ export default function AdminCatalog({
     try {
       await updateProduct(productId, data);
       setEditingProduct(null);
+      setIngredientsByItem({});
       setToast({ message: 'Product updated successfully.', variant: 'success' });
-    } catch (err) {
-      throw err;
     } finally {
       setEditProductSubmitting(false);
     }
@@ -136,7 +121,7 @@ export default function AdminCatalog({
     }
   }, [expandedStockItemId, fetchStockItemProducts]);
 
-  const loadRecipe = async (productId) => {
+  const loadRecipe = useCallback(async (productId) => {
     try {
       const ingredients = await fetchIngredients(productId);
       setRecipesByProduct(prev => ({
@@ -147,7 +132,7 @@ export default function AdminCatalog({
       console.error('Failed to load recipe:', err);
       setToast({ message: 'Failed to load product recipe.', variant: 'error' });
     }
-  };
+  }, [fetchIngredients]);
 
   const handleExpandProduct = useCallback(async (productId) => {
     if (expandedProductId === productId) {
@@ -160,7 +145,7 @@ export default function AdminCatalog({
     if (!recipesByProduct[productId]) {
       await loadRecipe(productId);
     }
-  }, [expandedProductId, recipesByProduct, fetchIngredients]);
+  }, [expandedProductId, recipesByProduct, loadRecipe]);
 
   const handleAddIngredient = async (productId, data) => {
     await addIngredient(productId, data);

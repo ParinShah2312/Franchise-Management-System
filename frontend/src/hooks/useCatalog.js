@@ -99,10 +99,10 @@ export function useCatalog() {
     await Promise.all([refreshProducts(), refreshCategories()]);
   };
 
-  const fetchIngredients = async (productId) => {
+  const fetchIngredients = useCallback(async (productId) => {
     const data = await api.get(`/catalog/products/${productId}/ingredients`);
     return Array.isArray(data) ? data : [];
-  };
+  }, []);
 
   const addIngredient = async (productId, data) => {
     await api.post(`/catalog/products/${productId}/ingredients`, data);
@@ -114,10 +114,10 @@ export function useCatalog() {
     await Promise.all([refreshProducts(), refreshStockItems()]);
   };
 
-  const fetchStockItemProducts = async (stockItemId) => {
+  const fetchStockItemProducts = useCallback(async (stockItemId) => {
     const data = await api.get(`/catalog/stock-items/${stockItemId}/products`);
     return Array.isArray(data) ? data : [];
-  };
+  }, []);
 
   return {
     refreshCatalog,

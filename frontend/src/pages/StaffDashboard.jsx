@@ -49,7 +49,7 @@ export default function StaffDashboard() {
   const {
     inventoryItems, stockItems, recordDelivery, refreshInventory, invLoading,
     sales, products, logSale, refreshSales, salesLoading,
-    loading, error, lowStockItems, loadData,
+    error, lowStockItems, loadData,
   } = useStaffDashboard(branchId);
 
   return (

@@ -26,7 +26,7 @@ export default function ReportPDFChart({ branches, styles }) {
   const chartAreaWidth = chartWidth - leftPad - rightPad;
   const chartAreaHeight = chartHeight - topPad - bottomPad;
 
-  const barWidth = Math.min(40, (chartAreaWidth / branches.length) - 8);
+  const barWidth = Math.max(2, Math.min(40, (chartAreaWidth / branches.length) - 8));
 
   return (
     <View style={styles.chartContainer}>
@@ -54,9 +54,10 @@ export default function ReportPDFChart({ branches, styles }) {
           const x = xCenter - (barWidth / 2);
           const y = topPad + chartAreaHeight - barHeight;
 
-          const label = branch.branch_name.length > 12
-            ? branch.branch_name.substring(0, 12) + '...'
-            : branch.branch_name;
+          const branchName = branch.branch_name || 'Branch';
+          const label = branchName.length > 12
+            ? branchName.substring(0, 12) + '...'
+            : branchName;
 
           return (
             <G key={`bar-${i}`}>

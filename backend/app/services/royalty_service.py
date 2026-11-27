@@ -16,7 +16,7 @@ from decimal import Decimal
 from sqlalchemy import func
 
 from ..extensions import db
-from ..models import Branch, RoyaltyConfig, Sale, SaleRoyalty
+from ..models import Branch, RoyaltyConfig, Sale, SaleRoyalty, SaleStatus
 from ..utils.db_helpers import month_bounds
 
 def get_active_royalty_config(franchise_id: int) -> RoyaltyConfig | None:
@@ -77,7 +77,7 @@ def get_royalty_summary(
     franchisor_cut_pct = float(active_config.franchisor_cut_pct) if active_config else 0.0
     config_id = active_config.royalty_config_id if active_config else None
 
-    # Query royalty totals grouped by branch
+    # Query royalty totals grouped by branch (PAID sales only)
     rows = (
         db.session.query(
             Sale.branch_id,
@@ -86,9 +86,11 @@ def get_royalty_summary(
             func.sum(SaleRoyalty.branch_owner_amount).label("branch_owner_earned"),
         )
         .join(SaleRoyalty, Sale.sale_id == SaleRoyalty.sale_id)
+        .join(SaleStatus, Sale.status_id == SaleStatus.sale_status_id)
         .join(Branch, Sale.branch_id == Branch.branch_id)
         .filter(
             Branch.franchise_id == franchise_id,
+            SaleStatus.status_name == "PAID",
             Sale.sale_datetime >= start_date,
             Sale.sale_datetime < end_date,
         )
@@ -145,20 +147,21 @@ def get_branch_royalty_summary(
             func.sum(Sale.total_amount).label("total_sales"),
             func.sum(SaleRoyalty.franchisor_amount).label("franchisor_earned"),
             func.sum(SaleRoyalty.branch_owner_amount).label("branch_owner_earned"),
-            SaleRoyalty.royalty_config_id,
+            func.max(SaleRoyalty.royalty_config_id).label("latest_config_id"),
         )
         .join(SaleRoyalty, Sale.sale_id == SaleRoyalty.sale_id)
+        .join(SaleStatus, Sale.status_id == SaleStatus.sale_status_id)
         .filter(
             Sale.branch_id == branch_id,
+            SaleStatus.status_name == "PAID",
             Sale.sale_datetime >= start_date,
             Sale.sale_datetime < end_date,
         )
-        .group_by(SaleRoyalty.royalty_config_id)
         .first()
     )
 
-    if row:
-        config = db.session.get(RoyaltyConfig, row.royalty_config_id)
+    if row and row.latest_config_id is not None:
+        config = db.session.get(RoyaltyConfig, row.latest_config_id)
         franchisor_cut_pct = float(config.franchisor_cut_pct) if config else 0.0
         return {
             "branch_id": branch_id,
@@ -166,7 +169,7 @@ def get_branch_royalty_summary(
             "total_sales": float(row.total_sales or 0),
             "franchisor_earned": float(row.franchisor_earned or 0),
             "branch_owner_earned": float(row.branch_owner_earned or 0),
-            "royalty_config_id": row.royalty_config_id,
+            "royalty_config_id": row.latest_config_id,
             "franchisor_cut_pct": franchisor_cut_pct,
         }
 

@@ -1,3 +1,5 @@
+from sqlalchemy.exc import IntegrityError
+
 from app import create_app
 from app.extensions import db
 
@@ -10,8 +12,11 @@ with app.app_context():
     if not Franchisor.query.first():
         print("[startup] Empty database detected — running seed script...")
         from seed import seed_database
-        seed_database()
-        print("[startup] Seed complete. Default login: admin@mcd.com or admin@ajays.com / admin123")
+        try:
+            seed_database()
+            print("[startup] Seed complete. Default login: admin@mcd.com or admin@ajays.com / admin123")
+        except IntegrityError:
+            db.session.rollback()
 
 if __name__ == "__main__":
     app.run(debug=True, port=5000)

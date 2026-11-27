@@ -59,6 +59,11 @@ def list_expenses() -> tuple[list[dict[str, object]], int]:
 def create_expense() -> tuple[dict[str, object], int]:
     payload = request.get_json(silent=True) or {}
     branch_id_param = request.args.get("branch_id", type=int) or payload.get("branch_id")
+    if branch_id_param is not None:
+        try:
+            branch_id_param = int(branch_id_param)
+        except (TypeError, ValueError):
+            return jsonify({"error": "branch_id must be numeric."}), HTTPStatus.BAD_REQUEST
 
     try:
         branch_id = resolve_branch_id_from_request(branch_id_param)
@@ -86,15 +91,17 @@ def create_expense() -> tuple[dict[str, object], int]:
         amount = Decimal(str(amount_raw))
     except (InvalidOperation, TypeError, ValueError):
         return jsonify({"error": "amount must be numeric."}), HTTPStatus.BAD_REQUEST
-    if amount <= 0:
+    if not amount.is_finite() or amount <= 0:
         return jsonify({"error": "amount must be greater than zero."}), HTTPStatus.BAD_REQUEST
 
     expense_date_raw = payload.get("expense_date")
     if expense_date_raw:
         try:
-            # Accept both "YYYY-MM-DD" and full ISO datetime strings
-            raw = str(expense_date_raw)
-            expense_date = date.fromisoformat(raw[:10])
+            raw = str(expense_date_raw).strip()
+            if len(raw) == 10:
+                expense_date = date.fromisoformat(raw)
+            else:
+                expense_date = datetime.fromisoformat(raw).date()
         except (TypeError, ValueError):
             return jsonify({"error": "expense_date must be a valid ISO date (YYYY-MM-DD)."}), HTTPStatus.BAD_REQUEST
     else:

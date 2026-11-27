@@ -78,7 +78,7 @@
 | 2.3.4 | View document | Click "📄 View document" in modal | Supporting document opens in new tab (served from database blob) |
 | 2.3.5 | Approve application | Click "Approve" in modal | Toast: success. Application row disappears from pending list. A new branch is created. |
 | 2.3.6 | Reject application | Click "Reject" in modal | Rejection reason modal opens (overlays the review modal) |
-| 2.3.7 | Reject: reason too short | Enter fewer than 10 characters and submit | Error: reason must be at least 10 characters |
+| 2.3.7 | Reject: reason too short | Enter fewer than 10 characters and submit | Client-side error in modal: reason must be at least 10 characters |
 | 2.3.8 | Reject: valid reason | Enter 10+ character reason and confirm | Application removed from pending list |
 
 ### 2.4 Catalog Tab
@@ -95,7 +95,7 @@
 | 2.4.9 | Add ingredient | In expanded recipe, select a stock item, enter quantity, click Add | Ingredient appears in the list |
 | 2.4.10 | Remove ingredient | Click "Remove" on any ingredient | Ingredient removed from list |
 | 2.4.11 | Stock items | Scroll to Stock Items section | List of raw materials with name, unit, description |
-| 2.4.12 | Add stock item | Click "Add Stock Item", fill name, unit, and reorder level | New stock item appears in list |
+| 2.4.12 | Add stock item | Click "Add Stock Item", fill name, select unit (`kg`, `liter`, `pcs`, `box`), and optional description | New stock item appears in list |
 | 2.4.13 | View products using stock | Click "View Products" on any stock item | Expands to show which products use that item |
 
 ### 2.5 Royalty Tab
@@ -145,8 +145,8 @@
 | 3.3.1 | Staff view | Switch to My Staff tab | Branch Manager section and Support Staff table visible |
 | 3.3.2 | No manager state | If no manager assigned | "Appoint Manager" button appears |
 | 3.3.3 | Appoint manager | Click "Appoint Manager", fill form (name, email, phone, temp password), submit | Manager appears in Branch Manager section; toast success |
-| 3.3.4 | Deactivate staff | Click "Deactivate" on any active staff, confirm via `ConfirmDialog` | Name and email dim (opacity-50); Status badge turns gray "Inactive"; button changes to "Reactivate" |
-| 3.3.5 | Reactivate staff | Click "Reactivate" on inactive staff, confirm via `ConfirmDialog` | Row brightens; Status badge turns green "Active" |
+| 3.3.4 | Deactivate staff | Click "Deactivate" on any active Support Staff member, confirm via `ConfirmDialog` | Name and email dim (opacity-50); Status badge turns gray "Inactive"; button changes to "Reactivate" |
+| 3.3.5 | Reactivate staff | Click "Reactivate" on inactive Support Staff, confirm via `ConfirmDialog` | Row brightens; Status badge turns green "Active" |
 | 3.3.6 | Force reset password | Click "Reset Password" on manager or staff, confirm | Toast: user will be prompted to reset on next login |
 | 3.3.7 | Cannot deactivate self | Verify own row has "—" in Actions column | No deactivate button for the branch owner's own account |
 
@@ -191,7 +191,7 @@
 | 4.3.2 | Low stock rows | Items at or below reorder level | Row background turns amber |
 | 4.3.3 | Add inventory item | Click "Add Item", select stock item, set quantity and reorder level, submit | Item appears in inventory table |
 | 4.3.4 | Duplicate item error | Try to add the same stock item twice | Toast: "This item already exists in inventory. Use Record Delivery..." |
-| 4.3.5 | Record delivery | Click "Record Delivery", select item, enter quantity, submit | Inventory quantity increases; row briefly pulses; toast success |
+| 4.3.5 | Record delivery | Click "Record Delivery", select item, enter quantity, submit | Inventory quantity increases immediately; toast success |
 
 ### 4.4 Sales Tab
 | # | Feature | Steps | Expected Result |
@@ -240,10 +240,10 @@
 |---|---|---|---|
 | 6.1 | Home page | Go to `http://localhost:3000` | Hero section, stats, feature highlights, role cards, CTA banner all visible |
 | 6.2 | Features page | Click "Features" in navbar | Features grid with 6 feature cards |
-| 6.3 | Contact page | Click "Contact" in navbar | Contact form with **"Demo Only"** badge; submit returns success toast |
+| 6.3 | Contact page | Click "Contact" in navbar | Contact form with **"Demo Only"** badge; submit shows inline confirmation message |
 | 6.4 | Signup selection | Click "Sign Up" | Two cards: "Register as Franchisor" and "Apply for a Branch" |
 | 6.5 | Franchisor registration | Click "Start a New Brand", fill all fields, submit | New franchisor account created; redirected to `/admin` |
-| 6.6 | Franchise application | Click "Apply as Branch Owner", fill 11-field form including file upload, submit | Redirected to `/pending` Pending Dashboard |
+| 6.6 | Franchise application | Click "Apply as Branch Owner", fill form including file upload (≤5MB), submit | Confirmation banner appears and redirects to `/` (logging in routes to `/pending`) |
 | 6.7 | Back navigation | Click "← Back" on any registration form | Returns to signup selection page |
 | 6.8 | Mobile navbar | Resize browser to mobile width | Hamburger menu appears; all links accessible |
 | 6.9 | Navbar login button | Click "Log In" in navbar | Redirected to login page |
@@ -332,7 +332,7 @@ After downloading a PDF report, verify:
 | 11.3 | Tablet (768px) | Cards display in 2-column grid; tables fully visible |
 | 11.4 | Desktop (1024px+) | Full layout with all columns visible |
 | 11.5 | Touch targets | All interactive elements (buttons, links, tabs) meet minimum 44px touch target |
-| 11.6 | Registration forms | 11-field franchise application renders and submits correctly on mobile |
+| 11.6 | Registration forms | Franchise application form renders and submits correctly on mobile |
 
 ---
 
@@ -356,7 +356,7 @@ All seed accounts, branches, sales, expenses, and requests will regenerate. Defa
 
 ## 13. Automated Test Suite
 
-### Backend (58 tests)
+### Backend (62 tests)
 ```bash
 cd backend
 venv\Scripts\activate
@@ -369,4 +369,4 @@ cd frontend
 npm test
 ```
 
-**Total: 100 automated tests across backend and frontend (58 backend + 42 frontend).**
+**Total: 104 automated tests across backend and frontend (62 backend + 42 frontend).**

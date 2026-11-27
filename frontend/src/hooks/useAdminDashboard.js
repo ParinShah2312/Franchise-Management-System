@@ -82,8 +82,9 @@ export function useAdminDashboard() {
       setModalApplication((prev) =>
         prev && prev.application_id === applicationId ? null : prev
       );
+      setToast({ message: 'Application approved and branch created!', variant: 'success' });
     } catch (err) {
-      setError(err.message || 'Failed to approve application.');
+      setToast({ message: err.message || 'Failed to approve application.', variant: 'error' });
     } finally {
       endAction();
     }
@@ -160,13 +161,19 @@ export function useAdminDashboard() {
       await api.patch(`/franchises/${franchiseId}`, { franchise_name: newName });
       await fetchDashboard();
       setToast({ message: 'Franchise updated successfully.', variant: 'success' });
+      return true;
     } catch (err) {
       setToast({ message: err.message || 'Failed to update franchise.', variant: 'error' });
+      return false;
     }
   };
 
   const uploadMenuFile = async (file) => {
     if (!file || !primaryFranchise) return;
+    if (file.size > 5 * 1024 * 1024) {
+      setToast({ message: 'Menu file cannot exceed 5 MB.', variant: 'error' });
+      return;
+    }
 
     const formData = new FormData();
     formData.append('menu_file', file);

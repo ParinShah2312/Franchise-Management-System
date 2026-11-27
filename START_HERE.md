@@ -72,7 +72,9 @@ python run.py
 
 **Expected output:**
 ```
-✅ Database initialized successfully!
+[startup] Empty database detected — running seed script...
+...
+[startup] Seed complete. Default login: admin@mcd.com or admin@ajays.com / admin123
  * Running on http://127.0.0.1:5000
 ```
 
@@ -167,18 +169,18 @@ Work through these tests in order to see every feature in the system.
 ### 📋 Test 2 — Franchise Application Workflow
 
 1. **Log out** from the franchisor
-2. On the login page, click **"Apply here"** to start a franchisee registration
-3. Fill in the 11-field form:
+2. On the login page, click **"Start an application"** to start a franchisee registration
+3. Fill in the registration form:
    - Personal details (name, email, phone, password)
    - Business details (franchise brand, preferred branch location)
-   - Background (property size, investment capacity, prior business experience)
+   - Background (investment capacity, prior business experience, reason for applying)
    - Upload a supporting document (PDF/image, max 5MB)
-4. Submit — you receive a success toast and are redirected to the **Pending Dashboard**
+4. Submit — you receive an inline confirmation banner and are redirected to the Home page (`/`); logging in as that applicant routes to the **Pending Dashboard**
 5. **Log back in as Franchisor** → open the **Applications tab**
 6. Notice the pending count badge on the Applications tab
-7. Find the yellow `PENDING` badge row → click **"Review"**
+7. Find the awaiting row → click **"Review"**
 8. The Application Modal shows full applicant detail — click **"📄 View document"** to open the uploaded file in a new tab
-9. Click **"Approve"** — the application is accepted, a branch and branch-owner role are created automatically, and the row turns green `APPROVED`
+9. Click **"Approve"** — the application is accepted, a branch and branch-owner role are created automatically, and the application leaves the pending list
 10. **Try rejection too:** Create another application, then click "Reject" — enter a reason (minimum 10 characters) and submit
 
 ---
@@ -195,22 +197,22 @@ Work through these tests in order to see every feature in the system.
 
 ### 📦 Test 4 — Product Catalog Management
 
-1. Franchisor → **Catalog tab**
-2. **Stock Items subtab:**
-   - Click "Add Stock Item" → enter a name (e.g. "Coffee Beans"), unit (e.g. "grams"), description, and reorder level
-   - The new item appears in the list
-   - Click **"View Products"** on any stock item to see which products use it
-3. **Categories subtab:**
+1. Franchisor → **Catalog tab** (4 stacked sections: Categories, Products, Product Recipes, Stock Items)
+2. **Product Categories section:**
    - Click "Add Category" → enter a name (e.g. "Hot Drinks")
    - Duplicate names are rejected with an error message
-4. **Products subtab:**
+3. **Products section:**
    - Click "Add Product" → fill in name, category, price, description
    - Click "Edit" on any product → modify fields and save
    - Click the green "Active" badge on a product → confirm → badge changes to gray "Inactive"
-5. **Recipes subtab:**
+4. **Product Recipes section:**
    - Select a product → click "View Ingredients"
-   - Link stock items to the product with quantities (e.g. "Cappuccino needs 18g Coffee Beans")
+   - Link stock items to the product with quantities (e.g. "Cappuccino needs 0.018 kg Coffee Beans")
    - Add and remove ingredients in real time
+5. **Stock Items section:**
+   - Click "Add Stock Item" → enter a name (e.g. "Coffee Beans"), select a unit (`kg`, `liter`, `pcs`, or `box`), and description
+   - The new item appears in the list
+   - Click **"View Products"** on any stock item to see which products use it
 
 ---
 
@@ -220,7 +222,7 @@ Work through these tests in order to see every feature in the system.
 2. Current config shows Franchisor Cut % and Branch Owner Cut % (must sum to 100%)
 3. Click **"Edit Configuration"** (or "Set Configuration" if none exists):
    - Enter the franchisor cut percentage
-   - Click **"Save Configuration"**
+   - Click **"Save"**
 4. Scroll down to **Royalty Summary**
 5. Select a month and year → click **"Load Summary"**
 6. The table shows per-branch: Total Sales, Franchisor Earned, Branch Owner Earned, Cut %
@@ -241,7 +243,7 @@ Work through these tests in order to see every feature in the system.
    - Header: "Relay — Franchise Management System"
    - Stats cards, charts, branch breakdown table, expense section
    - Page numbers in footer
-   - All monetary values in ₹ format
+   - PDF-safe `Rs.` currency formatting (dashboard UI uses `₹`)
 9. Select a future month with no data → generate → report shows all zeros without error
 
 ---
@@ -324,13 +326,13 @@ Work through these tests in order to see every feature in the system.
 9. Items below reorder level show amber background; a **low-stock banner** appears at the top of every tab
 10. Click **"Add Item"** → select stock item, set quantity and reorder level → item appears in inventory
 11. Try adding the same item twice → error: "This item already exists in inventory. Use Record Delivery..."
-12. Click **"Record Delivery"** → enter stock item, quantity, and notes → inventory updates; row briefly pulses
+12. Click **"Record Delivery"** → enter stock item, quantity, and notes → inventory updates immediately
 
 **Sales tab:**
 
-13. Click **"Log Sale"** → select product, quantity, price
+13. Click **"Log Sale"** → select product and quantity
 14. Click **"+ Add Product"** to add multiple products to the same sale
-15. Choose payment mode (Cash / Card / UPI) and confirm
+15. Choose payment mode (Cash / Card / UPI / Other) and confirm
 16. The new sale appears in the sales history table with the correct date/time and payment mode
 
 **Stock Requests tab:**
@@ -353,7 +355,7 @@ Work through these tests in order to see every feature in the system.
 3. You land on the **Staff Dashboard → Inventory tab**
 4. See current stock levels; items below reorder threshold highlight in amber
 5. If any items are low, a **persistent amber banner** appears at the top of every tab (dismissible with ✕)
-6. Click **"Record Delivery"** → select item, enter quantity → inventory updates; row briefly pulses
+6. Click **"Record Delivery"** → select item, enter quantity → inventory updates (row pulses while updating)
 7. Switch to the **Sales tab** → click **"Log Sale"** → fill in product, quantity, payment mode
 8. Try logging a sale when an ingredient is below required quantity → error: "Insufficient stock for [item]."
 9. Staff cannot edit or delete existing records — no edit/delete buttons visible
@@ -364,7 +366,7 @@ Work through these tests in order to see every feature in the system.
 
 1. **Home page** (`http://localhost:3000/`): Hero section, stats, feature highlights, role cards, CTA banner
 2. **Features page** (click "Features" in navbar): Grid of 6 feature cards
-3. **Contact page** (click "Contact"): Contact form labeled **"Demo Only"** — submit returns success toast but nothing is sent
+3. **Contact page** (click "Contact"): Contact form labeled **"Demo Only"** — submit shows an inline confirmation message (nothing is sent)
 4. **Signup Selection** (click "Sign Up"): Two cards — "Register as Franchisor" and "Apply for a Branch"
 5. Click **"← Back"** on any registration form → returns to signup selection page
 6. Resize browser to mobile width → **hamburger menu** appears; all links accessible
@@ -375,9 +377,9 @@ Work through these tests in order to see every feature in the system.
 
 ## 6. Running the Test Suite
 
-**Total Verified: 100 automated tests across backend and frontend (58 backend + 42 frontend).**
+**Total Verified: 104 automated tests across backend and frontend (62 backend + 42 frontend).**
 
-### Backend Tests (58 tests)
+### Backend Tests (62 tests)
 ```bash
 cd backend
 
@@ -389,9 +391,8 @@ python -m pytest tests/ -v
 
 Expected result:
 ```
-test_auth.py::test_login_success                          PASSED
-test_auth.py::test_inactive_user_blocked                  PASSED
-... (58 Pytest integration/DB tests — ALL PASSING)
+test_applications.py::test_list_pending_applications_empty PASSED
+... (62 Pytest integration/DB/security tests — ALL PASSING)
 ```
 
 ### Frontend Tests (42 tests)
@@ -402,9 +403,13 @@ npm test
 
 Expected result:
 ```
-✓ utils.formatters.test.js (4 tests)
-✓ utils.validators.test.js (9 tests)
-✓ utils.auth.test.js (3 tests)
+ ✓ src/__tests__/utils.auth.test.js (5 tests)
+ ✓ src/__tests__/utils.validators.test.js (14 tests)
+ ✓ src/__tests__/utils.formatters.test.js (11 tests)
+ ✓ src/__tests__/ui/StatCard.test.jsx (3 tests)
+ ✓ src/__tests__/hooks/useAuth.test.jsx (3 tests)
+ ✓ src/__tests__/ui/LowStockBanner.test.jsx (4 tests)
+ ✓ src/__tests__/integration/RegistrationFlow.test.jsx (2 tests)
 Test Files: 7 total
 Tests: 42 passed
 ```
@@ -491,6 +496,6 @@ The first PDF generation takes a few seconds as the renderer initializes. Subseq
 
 ## 🎉 You're Ready
 
-Every feature is live, every test passes, and the system is ready to demo.
+Every feature is live, every test passes, and the system is ready to demo locally or deploy on **Vercel + Render + Neon** (see [README.md](README.md)).
 
-**Relay — 100 Tests Passing | April 2026**
+**Relay — 104 Tests Passing**

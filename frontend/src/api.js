@@ -1,6 +1,6 @@
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
 export const API_BASE_URL = API_URL;
-export const API_ORIGIN = API_URL.replace(/\/api$/, '');
+export const API_ORIGIN = API_URL.replace(/\/+$/, '').replace(/\/api$/, '');
 
 let authToken = null;
 let _onUnauthorized = null;
@@ -30,7 +30,7 @@ function handleResponse(response, data, isJson) {
     return data;
   }
 
-  const message = (isJson && data.error) || null;
+  const message = (isJson && data?.error) || null;
 
   if (response.status === 401) {
     if (authToken) {
@@ -126,14 +126,31 @@ export async function viewAuthenticatedFile(urlPath) {
   if (authToken) {
     headers.set('Authorization', `Bearer ${authToken}`);
   }
-  
-  const response = await fetch(url, { headers });
-  if (!response.ok) {
-    throw new Error('Failed to fetch the file.');
+
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), 15000);
+
+  try {
+    const response = await fetch(url, { headers, signal: controller.signal });
+    if (response.status === 401) {
+      if (authToken) {
+        _onUnauthorized?.();
+      }
+      throw new Error('Session expired. Please log in again.');
+    }
+    if (!response.ok) {
+      throw new Error('Failed to fetch the file.');
+    }
+    const blob = await response.blob();
+    const blobUrl = URL.createObjectURL(blob);
+    window.open(blobUrl, '_blank', 'noopener,noreferrer');
+    setTimeout(() => URL.revokeObjectURL(blobUrl), 60000);
+  } catch (err) {
+    if (err.name === 'AbortError') {
+      throw new Error('Request timed out. Please check your connection and try again.');
+    }
+    throw err;
+  } finally {
+    clearTimeout(timeoutId);
   }
-  const blob = await response.blob();
-  const blobUrl = URL.createObjectURL(blob);
-  window.open(blobUrl, '_blank', 'noopener,noreferrer');
-  // Revoke to prevent memory leaks
-  setTimeout(() => URL.revokeObjectURL(blobUrl), 60000);
 }

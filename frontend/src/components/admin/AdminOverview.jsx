@@ -115,10 +115,12 @@ export default function AdminOverview({
               <button
                 type="button"
                 onClick={async () => {
-                  if (franchiseNameInput.trim()) {
-                    await updateFranchise?.(primaryFranchise?.franchise_id, franchiseNameInput);
+                  const trimmed = franchiseNameInput.trim();
+                  if (!trimmed) return;
+                  const ok = await updateFranchise?.(primaryFranchise?.franchise_id, trimmed);
+                  if (ok !== false) {
+                    setIsEditingName(false);
                   }
-                  setIsEditingName(false);
                 }}
                 className="px-4 py-2 text-sm font-semibold bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition"
               >

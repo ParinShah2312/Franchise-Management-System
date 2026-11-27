@@ -5,6 +5,8 @@ from __future__ import annotations
 from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
 
+from sqlalchemy import text
+
 from app import create_app
 from app.extensions import db
 from app.models import (
@@ -52,6 +54,26 @@ def _calc_royalty(total: Decimal, config: RoyaltyConfig) -> tuple[Decimal, Decim
     )
     branch_owner_amt = total - franchisor_amt
     return franchisor_amt, branch_owner_amt
+
+
+def _sync_postgres_sequences() -> None:
+    """Reset PostgreSQL serial sequences after explicit-ID seed inserts."""
+    if db.engine.dialect.name != "postgresql":
+        return
+
+    for table in db.metadata.sorted_tables:
+        pk_cols = list(table.primary_key.columns)
+        if len(pk_cols) != 1 or not pk_cols[0].autoincrement:
+            continue
+        col = pk_cols[0]
+        db.session.execute(
+            text(
+                f"SELECT setval(pg_get_serial_sequence('{table.name}', '{col.name}'), "
+                f"COALESCE((SELECT MAX({col.name}) FROM {table.name}), 1), "
+                f"EXISTS(SELECT 1 FROM {table.name}))"
+            )
+        )
+    db.session.commit()
 
 
 # ===================================================================== #
@@ -810,6 +832,8 @@ def seed_database() -> None:
         db.session.add(app_entry)
         db.session.commit()
         print("[step13] Pending franchise application created.\n")
+
+        _sync_postgres_sequences()
 
         # ==============================================================
         # Summary

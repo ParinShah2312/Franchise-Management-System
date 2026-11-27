@@ -79,9 +79,13 @@ def record_stock_delivery() -> tuple[dict[str, object], int]:
         return jsonify({"error": str(exc)}), HTTPStatus.BAD_REQUEST
 
     payload = request.get_json(silent=True) or {}
-    stock_item_id = payload.get("stock_item_id")
-    if stock_item_id is None:
+    stock_item_id_raw = payload.get("stock_item_id")
+    if stock_item_id_raw is None:
         return jsonify({"error": "stock_item_id is required."}), HTTPStatus.BAD_REQUEST
+    try:
+        stock_item_id = int(stock_item_id_raw)
+    except (TypeError, ValueError):
+        return jsonify({"error": "stock_item_id must be numeric."}), HTTPStatus.BAD_REQUEST
 
     quantity_raw = payload.get("quantity")
     if quantity_raw is None:
@@ -92,7 +96,7 @@ def record_stock_delivery() -> tuple[dict[str, object], int]:
     except (InvalidOperation, TypeError, ValueError):
         return jsonify({"error": "quantity must be numeric."}), HTTPStatus.BAD_REQUEST
 
-    if quantity <= 0:
+    if not quantity.is_finite() or quantity <= 0:
         return jsonify(
             {"error": "quantity must be greater than zero."}
         ), HTTPStatus.BAD_REQUEST
@@ -100,6 +104,8 @@ def record_stock_delivery() -> tuple[dict[str, object], int]:
     branch = db.session.get(Branch, branch_id)
     if not branch:
         return jsonify({"error": "Branch not found."}), HTTPStatus.NOT_FOUND
+    if branch.status and branch.status.status_name != "ACTIVE":
+        return jsonify({"error": "Inactive branches cannot record deliveries."}), HTTPStatus.FORBIDDEN
 
     stock_item = db.session.get(StockItem, stock_item_id)
     if not stock_item or stock_item.franchise_id != branch.franchise_id:
@@ -215,14 +221,21 @@ def create_branch_inventory() -> tuple[dict[str, object], int]:
             {"error": "quantity and reorder_level must be numeric."}
         ), HTTPStatus.BAD_REQUEST
 
-    if quantity < 0:
+    if (
+        not quantity.is_finite()
+        or not reorder_level.is_finite()
+        or quantity < 0
+        or reorder_level < 0
+    ):
         return jsonify(
-            {"error": "quantity cannot be negative."}
+            {"error": "quantity and reorder_level cannot be negative."}
         ), HTTPStatus.BAD_REQUEST
 
     branch = db.session.get(Branch, branch_id)
     if not branch:
         return jsonify({"error": "Branch not found."}), HTTPStatus.NOT_FOUND
+    if branch.status and branch.status.status_name != "ACTIVE":
+        return jsonify({"error": "Inactive branches cannot modify inventory."}), HTTPStatus.FORBIDDEN
 
     stock_item = db.session.get(StockItem, stock_item_id)
     if not stock_item or stock_item.franchise_id != branch.franchise_id:
@@ -293,6 +306,8 @@ def create_stock_item() -> tuple[dict[str, object], int]:
     if not name or not str(name).strip():
         return jsonify({"error": "stock_item_name is required and must be a non-empty string."}), HTTPStatus.BAD_REQUEST
     name = str(name).strip()
+    if len(name) > 255:
+        return jsonify({"error": "stock_item_name cannot exceed 255 characters."}), HTTPStatus.BAD_REQUEST
 
     unit_id = payload.get("unit_id")
     if not unit_id:

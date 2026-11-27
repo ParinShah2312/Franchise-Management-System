@@ -54,7 +54,7 @@ export default function ManagerDashboard() {
   const [toast, setToast] = useState(null);
 
   const {
-    staff, addStaff, refreshStaff, forceResetUser,
+    staff, addStaff, forceResetUser,
     inventoryItems, stockItems, addInventory, recordDelivery, refreshInventory,
     sales, products, logSale, refreshSales,
     requests, createRequest, refreshRequests,

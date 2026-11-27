@@ -1,4 +1,4 @@
-﻿"""Application-wide extension instances."""
+"""Application-wide extension instances."""
 
 from __future__ import annotations
 
@@ -12,7 +12,7 @@ db = SQLAlchemy()
 migrate = Migrate()
 limiter = Limiter(
     key_func=get_remote_address, 
-    default_limits=["200 per day", "50 per hour"],
+    default_limits=["2000 per day", "300 per hour"],
     storage_uri="memory://",
 )
 

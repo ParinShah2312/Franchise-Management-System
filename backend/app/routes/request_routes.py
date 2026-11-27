@@ -69,6 +69,11 @@ def create_request() -> tuple[dict[str, object], int]:
     branch_id_param = request.args.get("branch_id", type=int) or payload.get(
         "branch_id"
     )
+    if branch_id_param is not None:
+        try:
+            branch_id_param = int(branch_id_param)
+        except (TypeError, ValueError):
+            return jsonify({"error": "branch_id must be numeric."}), HTTPStatus.BAD_REQUEST
 
     try:
         branch_id = resolve_branch_id_from_request(branch_id_param)
@@ -80,6 +85,8 @@ def create_request() -> tuple[dict[str, object], int]:
     branch = db.session.get(Branch, branch_id)
     if not branch:
         return jsonify({"error": "Branch not found."}), HTTPStatus.NOT_FOUND
+    if branch.status and branch.status.status_name != "ACTIVE":
+        return jsonify({"error": "Inactive branches cannot submit purchase requests."}), HTTPStatus.FORBIDDEN
 
     pending_status_id: int
     try:
@@ -99,11 +106,25 @@ def create_request() -> tuple[dict[str, object], int]:
     db.session.flush()
 
     for entry in items_payload:
-        stock_item_id = entry.get("stock_item_id")
-        if stock_item_id is None:
+        if not isinstance(entry, dict):
+            db.session.rollback()
+            return jsonify(
+                {"error": "Each item must be an object."}
+            ), HTTPStatus.BAD_REQUEST
+
+        stock_item_id_raw = entry.get("stock_item_id")
+        if stock_item_id_raw is None:
             db.session.rollback()
             return jsonify(
                 {"error": "Each item requires stock_item_id."}
+            ), HTTPStatus.BAD_REQUEST
+
+        try:
+            stock_item_id = int(stock_item_id_raw)
+        except (TypeError, ValueError):
+            db.session.rollback()
+            return jsonify(
+                {"error": "stock_item_id must be numeric."}
             ), HTTPStatus.BAD_REQUEST
 
         stock_item = db.session.get(StockItem, stock_item_id)
@@ -128,7 +149,7 @@ def create_request() -> tuple[dict[str, object], int]:
                 {"error": "requested_quantity must be numeric."}
             ), HTTPStatus.BAD_REQUEST
 
-        if quantity <= 0:
+        if not quantity.is_finite() or quantity <= 0:
             db.session.rollback()
             return jsonify(
                 {"error": "requested_quantity must be greater than zero."}
@@ -145,6 +166,11 @@ def create_request() -> tuple[dict[str, object], int]:
                 db.session.rollback()
                 return jsonify(
                     {"error": "estimated_unit_cost must be numeric."}
+                ), HTTPStatus.BAD_REQUEST
+            if not estimated_cost.is_finite() or estimated_cost < 0:
+                db.session.rollback()
+                return jsonify(
+                    {"error": "estimated_unit_cost cannot be negative."}
                 ), HTTPStatus.BAD_REQUEST
 
         db.session.add(

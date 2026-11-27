@@ -68,6 +68,9 @@ def get_branch_sales_breakdown(
     if not branch_ids:
         return []
 
+    paid_status = SaleStatus.query.filter_by(status_name="PAID").first()
+    paid_status_id = paid_status.sale_status_id if paid_status else -1
+
     rows = (
         db.session.query(
             Branch.branch_id,
@@ -77,17 +80,11 @@ def get_branch_sales_breakdown(
         .outerjoin(
             Sale,
             (Sale.branch_id == Branch.branch_id)
+            & (Sale.status_id == paid_status_id)
             & (Sale.sale_datetime >= start_date)
             & (Sale.sale_datetime < end_date),
         )
-        .outerjoin(
-            SaleStatus,
-            Sale.status_id == SaleStatus.sale_status_id,
-        )
-        .filter(
-            Branch.branch_id.in_(branch_ids),
-            db.or_(SaleStatus.status_name == "PAID", SaleStatus.status_name.is_(None)),
-        )
+        .filter(Branch.branch_id.in_(branch_ids))
         .group_by(Branch.branch_id, Branch.name)
         .order_by(Branch.name.asc())
         .all()

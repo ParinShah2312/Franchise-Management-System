@@ -62,8 +62,14 @@ export default function ManagerSales({ sales, products, logSale, refreshSales, s
             return;
         }
 
+        const parsedDate = new Date(saleForm.sale_date);
+        if (Number.isNaN(parsedDate.getTime())) {
+            setToast({ message: 'Please enter a valid sale date and time.', variant: 'error' });
+            return;
+        }
+
         const payload = {
-            sale_date: new Date(saleForm.sale_date).toISOString(),
+            sale_date: parsedDate.toISOString(),
             payment_mode: saleForm.payment_mode,
             items: sanitizedItems,
         };

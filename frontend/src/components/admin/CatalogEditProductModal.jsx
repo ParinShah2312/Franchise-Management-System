@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import Modal from '../ui/Modal';
 
 export default function CatalogEditProductModal({ isOpen, onClose, onSubmit, product, categories, submitting }) {
@@ -16,7 +16,7 @@ export default function CatalogEditProductModal({ isOpen, onClose, onSubmit, pro
       setDescription(product.description || '');
       setError('');
     }
-  }, [product?.product_id]);
+  }, [product]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();

@@ -35,16 +35,19 @@ def create_app(
     )
 
     flask_secret = os.environ.get("SECRET_KEY", "dev-flask-secret")
-    if flask_secret == "dev-flask-secret" and not app.debug:
-        raise RuntimeError(
-            "SECRET_KEY must be set in production. "
-            "Set the SECRET_KEY environment variable."
-        )
 
     _default_db_uri = "sqlite:///relay.db"
+    db_uri = (
+        os.environ.get("DATABASE_URI")
+        or os.environ.get("DATABASE_URL")
+        or _default_db_uri
+    )
+    if db_uri.startswith("postgres://"):
+        db_uri = db_uri.replace("postgres://", "postgresql://", 1)
+
     default_config: dict[str, Any] = {
         "SECRET_KEY": flask_secret,
-        "SQLALCHEMY_DATABASE_URI": os.environ.get("DATABASE_URI", _default_db_uri),
+        "SQLALCHEMY_DATABASE_URI": db_uri,
         "SQLALCHEMY_TRACK_MODIFICATIONS": False,
         "MAX_CONTENT_LENGTH": 5 * 1024 * 1024,  # 5 MB upload limit
     }
@@ -54,9 +57,21 @@ def create_app(
     if config_object:
         app.config.from_object(config_object)
 
+    if app.config.get("SECRET_KEY") == "dev-flask-secret" and not app.debug and not app.testing:
+        raise RuntimeError(
+            "SECRET_KEY must be set in production. "
+            "Set the SECRET_KEY environment variable."
+        )
+
     register_extensions(app)
     if register_blueprints_flag:
         register_blueprints(app)
+
+    @app.get("/api/health")
+    @limiter.exempt
+    def health_check():
+        """Lightweight health check endpoint for hosting providers."""
+        return {"status": "ok"}, 200
 
     return app
 
@@ -67,7 +82,17 @@ def register_extensions(app: Flask) -> None:
     db.init_app(app)
     migrate.init_app(app, db)
     limiter.init_app(app)
-    CORS(app)
+
+    cors_origins_env = os.environ.get("CORS_ORIGINS", "").strip()
+    if cors_origins_env:
+        origins = [
+            origin.strip()
+            for origin in cors_origins_env.split(",")
+            if origin.strip()
+        ]
+        CORS(app, origins=origins)
+    else:
+        CORS(app)
 
     # Import models after extension initialization to register metadata
     from . import models  # noqa: F401  pylint: disable=unused-import

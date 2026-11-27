@@ -1,10 +1,10 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { api } from '../api';
 
-export function useRoyalty() {
+export function useRoyalty({ fetchConfigOnMount = true } = {}) {
   // --- Config state ---
   const [config, setConfig] = useState(null);
-  const [configLoading, setConfigLoading] = useState(true);
+  const [configLoading, setConfigLoading] = useState(fetchConfigOnMount);
   const [configured, setConfigured] = useState(false);
 
   // --- Franchisor summary state ---
@@ -44,8 +44,9 @@ export function useRoyalty() {
   }, []);
 
   useEffect(() => {
+    if (!fetchConfigOnMount) return;
     refreshConfig();
-  }, [refreshConfig]);
+  }, [fetchConfigOnMount, refreshConfig]);
 
   // Fetch franchisor royalty summary on demand
   const fetchSummary = useCallback(async (month, year) => {

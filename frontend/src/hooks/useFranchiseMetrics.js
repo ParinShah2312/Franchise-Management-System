@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { api } from '../api';
 
 export function useFranchiseMetrics(branchId) {
-    const [metrics, setMetrics] = useState({});
+    const [metrics, setMetrics] = useState(null);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState(null);
 

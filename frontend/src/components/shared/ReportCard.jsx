@@ -4,7 +4,6 @@ import { formatINR, formatINRDecimal } from '../../utils/formatters';
 
 import { MONTH_NAMES, YEAR_OPTIONS } from '../../utils/constants';
 
-import React from 'react';
 import { PDFDownloadLink } from '@react-pdf/renderer';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell } from 'recharts';
 import ReportPDF from './ReportPDF';
@@ -114,14 +113,14 @@ export default function ReportCard({
             document={
               <ReportPDF 
                 report={report} 
-                selectedMonth={selectedMonth} 
-                selectedYear={selectedYear} 
+                selectedMonth={report.month ?? selectedMonth} 
+                selectedYear={report.year ?? selectedYear} 
                 showRoyalty={showRoyalty} 
                 generatedBy={generatedBy} 
                 isFranchisee={effectiveIsFranchisee}
               />
             }
-            fileName={report.filename ? `${report.filename}.pdf` : `Relay_Report_${selectedYear}_${String(selectedMonth).padStart(2, '0')}.pdf`}
+            fileName={report.filename ? `${report.filename}.pdf` : `Relay_Report_${report.year ?? selectedYear}_${String(report.month ?? selectedMonth).padStart(2, '0')}.pdf`}
             className="rounded-lg border border-gray-300 bg-white px-5 py-2 text-sm font-semibold text-gray-700 shadow-sm hover:bg-gray-50 transition-colors inline-block text-center"
           >
             {({ loading: pdfLoading }) => (pdfLoading ? 'Loading Document…' : 'Download PDF')}
@@ -183,11 +182,14 @@ export default function ReportCard({
               <div className="bg-white border border-gray-100 rounded-xl p-4 shadow-sm">
                 <ResponsiveContainer width="100%" height={260}>
                   <BarChart
-                    data={report.branches.map(b => ({
-                      name: b.branch_name.length > 18 ? b.branch_name.substring(0, 18) + '...' : b.branch_name,
-                      fullName: b.branch_name,
-                      sales: b.total_sales
-                    }))}
+                    data={report.branches.map(b => {
+                      const branchName = b.branch_name || 'Branch';
+                      return {
+                        name: branchName.length > 18 ? branchName.substring(0, 18) + '...' : branchName,
+                        fullName: branchName,
+                        sales: b.total_sales
+                      };
+                    })}
                     margin={{ top: 10, right: 10, left: 20, bottom: 20 }}
                   >
                     <CartesianGrid strokeDasharray="3 3" stroke="#F3F4F6" vertical={false} />

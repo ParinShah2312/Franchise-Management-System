@@ -20,13 +20,13 @@ def _hydrate_address(location: str) -> Address:
     """Parse location string into an Address object."""
 
     parts = [p.strip() for p in location.split(",")]
-    city = parts[0] if len(parts) > 0 else "UNKNOWN"
-    state = parts[1] if len(parts) > 1 else "UNKNOWN"
-    country = parts[2] if len(parts) > 2 else "India"
-    pincode = parts[3] if len(parts) > 3 else "000000"
+    city = (parts[0] if len(parts) > 0 and parts[0] else "UNKNOWN")[:100]
+    state = (parts[1] if len(parts) > 1 and parts[1] else "UNKNOWN")[:100]
+    country = (parts[2] if len(parts) > 2 and parts[2] else "India")[:100]
+    pincode = (parts[3] if len(parts) > 3 and parts[3] else "000000")[:20]
 
     return Address(
-        address_line=location or city,
+        address_line=(location or city)[:255],
         city=city,
         state=state,
         country=country,
@@ -133,8 +133,11 @@ def approve_application(application_id: int) -> tuple[dict[str, object], int]:
     # Ensure the franchisor can only approve applications for their own franchises
     current_user = getattr(g, "current_user", None)
     franchisor_id = getattr(current_user, "franchisor_id", None)
-    if franchisor_id and application.franchise and \
-            application.franchise.franchisor_id != franchisor_id:
+    if (
+        franchisor_id is None
+        or not application.franchise
+        or application.franchise.franchisor_id != franchisor_id
+    ):
         return jsonify(
             {"error": "You do not have permission to approve this application."}
         ), HTTPStatus.FORBIDDEN
@@ -163,7 +166,7 @@ def approve_application(application_id: int) -> tuple[dict[str, object], int]:
         if address.city and address.city != "UNKNOWN"
         else application.proposed_location
     )
-    branch_name = f"{application.franchise.name if application.franchise else 'Franchise'} - {city_suffix}".strip()
+    branch_name = f"{application.franchise.name if application.franchise else 'Franchise'} - {city_suffix}".strip()[:255]
 
     # Unique code generation
     timestamp_code = datetime.now(timezone.utc).strftime("%y%m%d")
@@ -202,7 +205,13 @@ def approve_application(application_id: int) -> tuple[dict[str, object], int]:
     application.status_id = support["app_status"].status_id
     application.decision_by_franchisor_id = franchisor_id
 
-    db.session.commit()
+    try:
+        db.session.commit()
+    except Exception:
+        db.session.rollback()
+        return jsonify(
+            {"error": "Failed to approve application."}
+        ), HTTPStatus.INTERNAL_SERVER_ERROR
 
     return (
         jsonify(
@@ -226,12 +235,24 @@ def reject_application(application_id: int) -> tuple[dict[str, object], int]:
     franchisor_id = getattr(current_user, "franchisor_id", None)
 
     application = (
-        FranchiseApplication.query.options(joinedload(FranchiseApplication.status))
+        FranchiseApplication.query.options(
+            joinedload(FranchiseApplication.status),
+            joinedload(FranchiseApplication.franchise),
+        )
         .filter_by(application_id=application_id)
         .first()
     )
     if not application:
         return jsonify({"error": "Application not found."}), HTTPStatus.NOT_FOUND
+
+    if (
+        franchisor_id is None
+        or not application.franchise
+        or application.franchise.franchisor_id != franchisor_id
+    ):
+        return jsonify(
+            {"error": "You do not have permission to reject this application."}
+        ), HTTPStatus.FORBIDDEN
 
     if application.status is None or application.status.status_name != "PENDING":
         return jsonify(
@@ -248,6 +269,12 @@ def reject_application(application_id: int) -> tuple[dict[str, object], int]:
     application.decision_notes = notes
     application.decision_by_franchisor_id = franchisor_id
 
-    db.session.commit()
+    try:
+        db.session.commit()
+    except Exception:
+        db.session.rollback()
+        return jsonify(
+            {"error": "Failed to reject application."}
+        ), HTTPStatus.INTERNAL_SERVER_ERROR
 
     return jsonify({"message": "Application rejected."}), HTTPStatus.OK

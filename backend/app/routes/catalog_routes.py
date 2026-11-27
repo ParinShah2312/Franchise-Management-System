@@ -134,6 +134,8 @@ def create_category() -> tuple[dict[str, object], int]:
 
     if not name:
         return jsonify({"error": "name is required."}), HTTPStatus.BAD_REQUEST
+    if len(name) > 255:
+        return jsonify({"error": "name cannot exceed 255 characters."}), HTTPStatus.BAD_REQUEST
 
     existing = ProductCategory.query.filter(
         ProductCategory.franchise_id == franchise.franchise_id,
@@ -180,10 +182,17 @@ def create_product() -> tuple[dict[str, object], int]:
         return jsonify({"error": "name is required."}), HTTPStatus.BAD_REQUEST
     if len(name) > 100:
         return jsonify({"error": "name cannot exceed 100 characters."}), HTTPStatus.BAD_REQUEST
-    if description and len(description) > 500:
-        return jsonify({"error": "description cannot exceed 500 characters."}), HTTPStatus.BAD_REQUEST
+    if description is not None:
+        if not isinstance(description, str):
+            return jsonify({"error": "description must be a string."}), HTTPStatus.BAD_REQUEST
+        if len(description) > 500:
+            return jsonify({"error": "description cannot exceed 500 characters."}), HTTPStatus.BAD_REQUEST
     if not category_id:
         return jsonify({"error": "category_id is required."}), HTTPStatus.BAD_REQUEST
+    try:
+        category_id = int(category_id)
+    except (TypeError, ValueError):
+        return jsonify({"error": "category_id must be numeric."}), HTTPStatus.BAD_REQUEST
     if base_price_raw is None:
         return jsonify({"error": "base_price is required."}), HTTPStatus.BAD_REQUEST
 
@@ -192,7 +201,7 @@ def create_product() -> tuple[dict[str, object], int]:
     except (InvalidOperation, TypeError, ValueError):
         return jsonify({"error": "base_price must be numeric."}), HTTPStatus.BAD_REQUEST
 
-    if base_price <= 0:
+    if not base_price.is_finite() or base_price <= 0:
         return jsonify({"error": "base_price must be a positive number."}), HTTPStatus.BAD_REQUEST
 
     category = db.session.get(ProductCategory, category_id)
@@ -264,7 +273,10 @@ def update_product(product_id: int) -> tuple[dict[str, object], int]:
         product.name = name
 
     if "category_id" in payload:
-        category_id = payload["category_id"]
+        try:
+            category_id = int(payload["category_id"])
+        except (TypeError, ValueError):
+            return jsonify({"error": "category_id must be numeric."}), HTTPStatus.BAD_REQUEST
         if category_id != product.category_id:
             category = db.session.get(ProductCategory, category_id)
             if not category or category.franchise_id != franchise.franchise_id:
@@ -276,18 +288,27 @@ def update_product(product_id: int) -> tuple[dict[str, object], int]:
             base_price = Decimal(str(payload["base_price"]))
         except (InvalidOperation, TypeError, ValueError):
             return jsonify({"error": "base_price must be numeric."}), HTTPStatus.BAD_REQUEST
-        if base_price <= 0:
+        if not base_price.is_finite() or base_price <= 0:
             return jsonify({"error": "base_price must be a positive number."}), HTTPStatus.BAD_REQUEST
         product.base_price = base_price
 
     if "description" in payload:
         description = payload["description"]
-        if description and len(description) > 500:
-            return jsonify({"error": "description cannot exceed 500 characters."}), HTTPStatus.BAD_REQUEST
+        if description is not None:
+            if not isinstance(description, str):
+                return jsonify({"error": "description must be a string."}), HTTPStatus.BAD_REQUEST
+            if len(description) > 500:
+                return jsonify({"error": "description cannot exceed 500 characters."}), HTTPStatus.BAD_REQUEST
         product.description = description
 
     if "is_active" in payload:
-        product.is_active = bool(payload["is_active"])
+        raw_active = payload["is_active"]
+        if isinstance(raw_active, bool):
+            product.is_active = raw_active
+        elif isinstance(raw_active, str) and raw_active.strip().lower() in ("true", "false"):
+            product.is_active = raw_active.strip().lower() == "true"
+        else:
+            return jsonify({"error": "is_active must be a boolean."}), HTTPStatus.BAD_REQUEST
 
     try:
         db.session.commit()
@@ -357,13 +378,17 @@ def add_product_ingredient(product_id: int) -> tuple[dict[str, object], int]:
 
     if not stock_item_id:
         return jsonify({"error": "stock_item_id is required."}), HTTPStatus.BAD_REQUEST
+    try:
+        stock_item_id = int(stock_item_id)
+    except (TypeError, ValueError):
+        return jsonify({"error": "stock_item_id must be numeric."}), HTTPStatus.BAD_REQUEST
 
     try:
         quantity_required = Decimal(str(quantity_required_raw))
     except (InvalidOperation, TypeError, ValueError):
         return jsonify({"error": "quantity_required must be numeric."}), HTTPStatus.BAD_REQUEST
 
-    if quantity_required <= 0:
+    if not quantity_required.is_finite() or quantity_required <= 0:
         return jsonify({"error": "quantity_required must be a positive number."}), HTTPStatus.BAD_REQUEST
 
     stock_item = db.session.get(StockItem, stock_item_id)

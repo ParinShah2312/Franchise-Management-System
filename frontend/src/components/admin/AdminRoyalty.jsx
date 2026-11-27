@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { formatINR, formatINRDecimal } from '../../utils/formatters';
+import { formatINRDecimal } from '../../utils/formatters';
 
 import { MONTH_NAMES, YEAR_OPTIONS } from '../../utils/constants';
 
@@ -309,7 +309,7 @@ export default function AdminRoyalty({
 
           {!summaryLoading && !summary && !summaryError && (
             <p className="text-sm text-gray-400 italic">
-              Select a period and click "Load Summary" to view royalty data.
+              Select a period and click &quot;Load Summary&quot; to view royalty data.
             </p>
           )}
         </div>

@@ -1,10 +1,18 @@
-import React, { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Modal from '../ui/Modal';
 
 export default function CatalogAddCategoryModal({ isOpen, onClose, onSubmit, submitting }) {
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [error, setError] = useState('');
+
+  useEffect(() => {
+    if (isOpen) {
+      setName('');
+      setDescription('');
+      setError('');
+    }
+  }, [isOpen]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();

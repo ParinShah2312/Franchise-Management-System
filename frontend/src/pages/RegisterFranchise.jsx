@@ -94,6 +94,18 @@ export default function RegisterFranchise() {
 
   const handleFileChange = (event) => {
     const file = event.target.files?.[0] || null;
+    if (file && file.size > 5 * 1024 * 1024) {
+      setFormErrors((prev) => ({ ...prev, applicationFile: 'Supporting document cannot exceed 5 MB.' }));
+      setApplicationFile(null);
+      event.target.value = '';
+      return;
+    }
+    setFormErrors((prev) => {
+      if (!prev.applicationFile) return prev;
+      const next = { ...prev };
+      delete next.applicationFile;
+      return next;
+    });
     setApplicationFile(file);
   };
 
